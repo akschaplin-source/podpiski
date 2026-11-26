@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tv_total" type="id"/>
+    <item name="tv_yearly" type="id"/>
+    <item name="tv_count" type="id"/>
+    <item name="tv_urgent" type="id"/>
+    <item name="layout_card" type="id"/>
+    <item name="tv_emoji" type="id"/>
+    <item name="tv_name" type="id"/>
+    <item name="tv_amount" type="id"/>
+    <item name="tv_progress" type="id"/>
+    <item name="tv_details" type="id"/>
+    <item name="tv_card" type="id"/>
+    <item name="tv_days_left" type="id"/>
+    <item name="progress_bar" type="id"/>
+    <item name="btn_renew" type="id"/>
+    <item name="btn_edit" type="id"/>
+    <item name="btn_delete" type="id"/>
+</resources>
