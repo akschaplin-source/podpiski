@@ -22,9 +22,8 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      # SDK уже есть на раннере — принимаем лицензии и доустанавливаем пакеты
       - name: Accept licenses & install packages
         run: |
           export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
