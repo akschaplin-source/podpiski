@@ -239,6 +239,7 @@ html, body {
 }
 
 .task-card:active { transform: scale(0.98); }
+.task-card.overdue { border-left-color: var(--danger); background: rgba(248,81,73,0.05); }
 
 .task-top {
   display: flex;
@@ -1281,15 +1282,16 @@ function renderTasks() {
       if (state.categories[j].id === task.categoryId) { cat = state.categories[j]; break; }
     }
     var overdue = !task.completed && task.due && new Date(task.due) < new Date();
-    var borderColor = cat ? cat.color : 'var(--accent)';
+    var borderColor = overdue ? 'var(--danger)' : (cat ? cat.color : 'var(--accent)');
+    var overdueClass = overdue ? ' overdue' : '';
 
-    html += '<div class="task-card" style="border-left-color:' + borderColor + '" onclick="openDetail(' + task.id + ')">';
+    html += '<div class="task-card' + overdueClass + '" style="border-left-color:' + borderColor + '" onclick="openDetail(' + task.id + ')">';
     html += '<div class="task-top">';
     html += '<div class="task-checkbox ' + (task.completed ? 'checked' : '') + '" onclick="event.stopPropagation();toggleTask(' + task.id + ')"></div>';
     html += '<div class="task-title-wrap">';
     html += '<div class="task-title ' + (task.completed ? 'completed' : '') + '">' + esc(task.title) + '</div>';
     if (task.due) {
-      html += '<div class="task-date ' + (overdue ? 'overdue' : '') + '">📅 ' + formatDate(task.due) + (overdue ? ' · просрочено' : '') + '</div>';
+      html += '<div class="task-date ' + (overdue ? 'overdue' : '') + '">📅 ' + formatDate(task.due) + (overdue ? ' · ПРОСРОЧЕНО' : '') + '</div>';
     }
     html += '</div>';
     html += '<div class="task-priority priority-' + task.priority + '">' + priorityLabel(task.priority) + '</div>';
@@ -1737,9 +1739,7 @@ function toggleSound() {
   if (state.settings.sound) playSound();
 }
 
-// ===== ИСПРАВЛЕННАЯ ФУНКЦИЯ =====
 function toggleNotif() {
-  // ВЫКЛЮЧЕНИЕ
   if (state.settings.notif) {
     state.settings.notif = false;
     saveState();
@@ -1749,10 +1749,8 @@ function toggleNotif() {
     return;
   }
 
-  // ВКЛЮЧЕНИЕ через нативный Capacitor плагин
   if (NativeNotifications) {
     NativeNotifications.checkPermissions().then(function(status) {
-      // Capacitor возвращает СТРОКУ 'granted', а не число 1!
       if (status.display === 'granted') {
         state.settings.notif = true;
         saveState();
@@ -1792,7 +1790,6 @@ function toggleNotif() {
     return;
   }
 
-  // Fallback для браузера
   if ('Notification' in window) {
     if (Notification.permission === 'granted') {
       state.settings.notif = true;
@@ -1921,6 +1918,7 @@ function deleteTag(id) {
   toast('Метка удалена');
 }
 
+// ===== ИСПРАВЛЕННАЯ ФУНКЦИЯ УВЕДОМЛЕНИЙ =====
 function scheduleNotif() {
   for (var i = 0; i < notifTimers.length; i++) clearTimeout(notifTimers[i]);
   notifTimers = [];
@@ -1934,17 +1932,47 @@ function scheduleNotif() {
 
   var now = Date.now();
   var pending = [];
+  var overdue = [];
+  
   for (var i = 0; i < state.tasks.length; i++) {
     var t = state.tasks[i];
     if (t.completed || !t.due) continue;
     var dueTime = new Date(t.due).getTime();
-    if (dueTime > now) pending.push(t);
+    if (dueTime > now) {
+      pending.push(t);
+    } else if (!t.notified) {
+      overdue.push(t);
+    }
   }
 
+  // Отправить уведомления для просроченных задач
+  if (overdue.length > 0) {
+    if (NativeNotifications) {
+      var overdueNotifs = [];
+      for (var i = 0; i < overdue.length; i++) {
+        var t = overdue[i];
+        var cat = null;
+        for (var j = 0; j < state.categories.length; j++) {
+          if (state.categories[j].id === t.categoryId) { cat = state.categories[j]; break; }
+        }
+        overdueNotifs.push({
+          id: getNotifId(t),
+          title: '⏰ ПРОСРОЧЕНО: ' + t.title,
+          body: (cat ? cat.name + ' · ' : '') + priorityLabel(t.priority),
+          schedule: { at: new Date(now + 1000) },
+          autoCancel: true
+        });
+        t.notified = true;
+      }
+      NativeNotifications.schedule({ notifications: overdueNotifs }).catch(function() {});
+      saveState();
+    }
+  }
+
+  // Запланировать будущие уведомления
   if (NativeNotifications) {
     try {
-      NativeNotifications.removeAll().then(function() {
-        if (!pending.length) return;
+      if (pending.length > 0) {
         var notifs = [];
         for (var i = 0; i < pending.length; i++) {
           var t = pending[i];
@@ -1961,11 +1989,12 @@ function scheduleNotif() {
           });
         }
         NativeNotifications.schedule({ notifications: notifs }).catch(function() {});
-      }).catch(function() {});
+      }
     } catch(e) {}
     return;
   }
 
+  // Браузерный fallback
   if ('Notification' in window && Notification.permission === 'granted') {
     for (var i = 0; i < pending.length; i++) {
       (function(task, delay) {
@@ -2028,7 +2057,7 @@ try {
   render();
   updateSubtitle();
   if (state.settings.notif) scheduleNotif();
-  setInterval(scheduleNotif, 60000);
+  setInterval(scheduleNotif, 30000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
 }
