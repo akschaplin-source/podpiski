@@ -762,8 +762,6 @@ async function createCartList(name) {
   } catch(e) {
     toast('❌ Ошибка: ' + e.message);
   }
-}
-
 async function joinCartList(code) {
   try {
     if (!code) { toast('Введите код'); return; }
