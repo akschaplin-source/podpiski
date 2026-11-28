@@ -445,8 +445,9 @@ var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
 var supabase = null;
 try {
-  if (SUPABASE_URL.indexOf('YOUR_PROJECT') === -1 && SUPABASE_KEY.indexOf('YOUR_ANON') === -1) {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (SUPABASE_URL.length > 10 && SUPABASE_KEY.length > 10) {
+  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+}
   }
 } catch(e) { console.error('Supabase init error', e); }
 
