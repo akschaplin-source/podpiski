@@ -521,24 +521,6 @@ html, body {
 
 .tag-option.selected { border-color: var(--text); transform: scale(1.05); }
 
-.tag-delete {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(0,0,0,0.2);
-  color: inherit;
-  cursor: pointer;
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.tag-option:hover .tag-delete { opacity: 1; }
-
 .modal-actions {
   display: flex;
   gap: 10px;
@@ -810,6 +792,7 @@ html, body {
   display: flex;
   gap: 8px;
   margin-top: 12px;
+  align-items: center;
 }
 
 .add-tag-row input {
@@ -831,6 +814,7 @@ html, body {
   color: white;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
 }
 </style>
 </head>
@@ -1065,7 +1049,7 @@ html, body {
       <div class="setting-row">
         <div>
           <div class="setting-label">Push-уведомления</div>
-          <div class="setting-desc" id="notifDesc">Напоминания о задачах</div>
+          <div class="setting-desc" id="notifDesc">Нажмите для включения</div>
         </div>
         <div class="toggle" id="notifToggle" onclick="toggleNotif()"></div>
       </div>
@@ -1102,6 +1086,9 @@ html, body {
 <div class="toast" id="toast"></div>
 
 <script>
+(function() {
+'use strict';
+
 const STORAGE_KEY = 'taskflow_v2';
 let state = loadState();
 let currentFilter = 'all';
@@ -1128,8 +1115,14 @@ function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (s) {
-      if (!s.tags) s.tags = [...DEFAULT_TAGS];
+      if (!s.tags) s.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
       if (!s.settings) s.settings = { theme: 'dark', sound: true, notif: false };
+      if (!s.categories) s.categories = [
+        { id: 1, name: 'Работа', color: '#58a6ff' },
+        { id: 2, name: 'Личное', color: '#3fb950' },
+        { id: 3, name: 'Учёба', color: '#d29922' }
+      ];
+      if (!s.tasks) s.tasks = [];
       return s;
     }
   } catch(e) {}
@@ -1140,7 +1133,7 @@ function loadState() {
       { id: 2, name: 'Личное', color: '#3fb950' },
       { id: 3, name: 'Учёба', color: '#d29922' }
     ],
-    tags: [...DEFAULT_TAGS],
+    tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)),
     settings: { theme: 'dark', sound: true, notif: false }
   };
 }
@@ -1150,7 +1143,7 @@ function saveState() {
 }
 
 function getAllTags() {
-  return state.tags || DEFAULT_TAGS;
+  return state.tags || [];
 }
 
 function getTag(id) {
@@ -1162,25 +1155,25 @@ const app = document.getElementById('app');
 let swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 let currentPanel = 1;
 
-app.addEventListener('touchstart', e => {
-  if (e.target.closest('.modal, .modal-sheet, input, textarea, select')) return;
+app.addEventListener('touchstart', function(e) {
+  if (e.target.closest('.modal, .modal-sheet, input, textarea, select, button')) return;
   swipeStartX = e.touches[0].clientX;
   swipeStartY = e.touches[0].clientY;
   swiping = true;
   app.classList.add('swiping');
 }, { passive: true });
 
-app.addEventListener('touchmove', e => {
+app.addEventListener('touchmove', function(e) {
   if (!swiping) return;
   swipeCurrentX = e.touches[0].clientX;
   const diff = swipeStartX - swipeCurrentX;
   const yDiff = Math.abs(e.touches[0].clientY - swipeStartY);
   if (yDiff > Math.abs(diff)) return;
   const offset = -currentPanel * window.innerWidth - diff;
-  app.style.transform = `translateX(${offset}px)`;
+  app.style.transform = 'translateX(' + offset + 'px)';
 }, { passive: true });
 
-app.addEventListener('touchend', () => {
+app.addEventListener('touchend', function() {
   if (!swiping) return;
   swiping = false;
   app.classList.remove('swiping');
@@ -1189,7 +1182,7 @@ app.addEventListener('touchend', () => {
     if (diff > 0 && currentPanel > 0) currentPanel = 0;
     else if (diff < 0 && currentPanel < 1) currentPanel = 1;
   }
-  app.style.transform = `translateX(${-currentPanel * window.innerWidth}px)`;
+  app.style.transform = 'translateX(' + (-currentPanel * window.innerWidth) + 'px)';
   updateSubtitle();
 });
 
@@ -1208,151 +1201,149 @@ function render() {
 
 function renderCategories() {
   const list = document.getElementById('categoryList');
-  list.innerHTML = state.categories.map((cat, idx) => {
-    const count = state.tasks.filter(t => t.categoryId === cat.id && !t.completed).length;
-    return `
-      <div class="category-item ${currentCategoryId === cat.id ? 'active' : ''}" 
-           data-id="${cat.id}"
-           ontouchstart="catTouchStart(event, ${idx})"
-           ontouchmove="catTouchMove(event, ${idx})"
-           ontouchend="catTouchEnd(event, ${idx})"
-           onclick="filterByCategory(${cat.id})">
-        <div class="category-color" style="background:${cat.color}"></div>
-        <div class="category-name">${cat.name}</div>
-        <div class="category-count">${count}</div>
-        <div class="category-actions" onclick="event.stopPropagation()">
-          <button class="cat-action" onclick="moveCategory(${idx},-1)">↑</button>
-          <button class="cat-action" onclick="moveCategory(${idx},1)">↓</button>
-          <button class="cat-action" onclick="editCategory(${cat.id})">✎</button>
-          <button class="cat-action delete" onclick="deleteCategory(${cat.id})">✕</button>
-        </div>
-      </div>
-    `;
+  list.innerHTML = state.categories.map(function(cat, idx) {
+    const count = state.tasks.filter(function(t) { return t.categoryId === cat.id && !t.completed; }).length;
+    return '<div class="category-item ' + (currentCategoryId === cat.id ? 'active' : '') + '" ' +
+      'data-id="' + cat.id + '" ' +
+      'ontouchstart="catTouchStart(event, ' + idx + ')" ' +
+      'ontouchmove="catTouchMove(event, ' + idx + ')" ' +
+      'ontouchend="catTouchEnd()" ' +
+      'onclick="filterByCategory(' + cat.id + ')">' +
+      '<div class="category-color" style="background:' + cat.color + '"></div>' +
+      '<div class="category-name">' + esc(cat.name) + '</div>' +
+      '<div class="category-count">' + count + '</div>' +
+      '<div class="category-actions" onclick="event.stopPropagation()">' +
+      '<button class="cat-action" onclick="moveCategory(' + idx + ',-1)">↑</button>' +
+      '<button class="cat-action" onclick="moveCategory(' + idx + ',1)">↓</button>' +
+      '<button class="cat-action" onclick="editCategory(' + cat.id + ')">✎</button>' +
+      '<button class="cat-action delete" onclick="deleteCategory(' + cat.id + ')">✕</button>' +
+      '</div></div>';
   }).join('');
 }
 
 let catDragIdx = null, catDragStartY = 0;
-function catTouchStart(e, idx) { catDragIdx = idx; catDragStartY = e.touches[0].clientY; }
-function catTouchMove(e, idx) {
+window.catTouchStart = function(e, idx) { catDragIdx = idx; catDragStartY = e.touches[0].clientY; };
+window.catTouchMove = function(e, idx) {
   if (catDragIdx === null) return;
   const y = e.touches[0].clientY;
   if (Math.abs(y - catDragStartY) > 30) {
     moveCategory(idx, y < catDragStartY ? -1 : 1);
     catDragStartY = y;
   }
-}
-function catTouchEnd() { catDragIdx = null; }
+};
+window.catTouchEnd = function() { catDragIdx = null; };
 
-function moveCategory(idx, dir) {
+window.moveCategory = function(idx, dir) {
   const newIdx = idx + dir;
   if (newIdx < 0 || newIdx >= state.categories.length) return;
   const arr = state.categories;
-  [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+  const tmp = arr[idx]; arr[idx] = arr[newIdx]; arr[newIdx] = tmp;
   saveState();
   renderCategories();
-}
+};
 
 function renderTasks() {
   const list = document.getElementById('taskList');
-  let filtered = [...state.tasks];
+  let filtered = state.tasks.slice();
 
-  if (currentFilter === 'active') filtered = filtered.filter(t => !t.completed);
-  else if (currentFilter === 'finished') filtered = filtered.filter(t => t.completed);
+  if (currentFilter === 'active') filtered = filtered.filter(function(t) { return !t.completed; });
+  else if (currentFilter === 'finished') filtered = filtered.filter(function(t) { return t.completed; });
   else if (currentFilter === 'overdue') {
     const now = new Date();
-    filtered = filtered.filter(t => !t.completed && t.due && new Date(t.due) < now);
+    filtered = filtered.filter(function(t) { return !t.completed && t.due && new Date(t.due) < now; });
   }
   else if (currentFilter === 'category' && currentCategoryId) {
-    filtered = filtered.filter(t => t.categoryId === currentCategoryId);
+    filtered = filtered.filter(function(t) { return t.categoryId === currentCategoryId; });
   }
 
   const query = document.getElementById('searchInput').value.toLowerCase();
   if (query) {
-    filtered = filtered.filter(t => 
-      t.title.toLowerCase().includes(query) || 
-      (t.desc && t.desc.toLowerCase().includes(query))
-    );
+    filtered = filtered.filter(function(t) { 
+      return t.title.toLowerCase().indexOf(query) !== -1 || 
+        (t.desc && t.desc.toLowerCase().indexOf(query) !== -1);
+    });
   }
 
-  filtered.sort((a, b) => {
+  filtered.sort(function(a, b) {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    const pa = { high: 0, medium: 1, low: 2 }[a.priority] ?? 1;
-    const pb = { high: 0, medium: 1, low: 2 }[b.priority] ?? 1;
+    const pa = { high: 0, medium: 1, low: 2 }[a.priority] || 1;
+    const pb = { high: 0, medium: 1, low: 2 }[b.priority] || 1;
     if (pa !== pb) return pa - pb;
     if (a.due && b.due) return new Date(a.due) - new Date(b.due);
     return b.createdAt - a.createdAt;
   });
 
   if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div><div>Нет задач</div></div>`;
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>Нет задач</div></div>';
     return;
   }
 
-  list.innerHTML = filtered.map(task => {
-    const cat = state.categories.find(c => c.id === task.categoryId);
-    const overdue = !task.completed && task.due && new Date(t.due) < new Date();
-    return `
-      <div class="task-card" style="border-left-color:${cat?.color || 'var(--accent)'}" onclick="openDetail(${task.id})">
-        <div class="task-top">
-          <div class="task-checkbox ${task.completed ? 'checked' : ''}" onclick="toggleTask(event, ${task.id})"></div>
-          <div class="task-title-wrap">
-            <div class="task-title ${task.completed ? 'completed' : ''}">${esc(task.title)}</div>
-            ${task.due ? `<div class="task-date ${overdue ? 'overdue' : ''}">📅 ${formatDate(task.due)}${overdue ? ' · просрочено' : ''}</div>` : ''}
-          </div>
-          <div class="task-priority priority-${task.priority}">${priorityLabel(task.priority)}</div>
-        </div>
-        ${task.tags && task.tags.length ? `
-          <div class="task-tags">
-            ${task.tags.map(tid => {
-              const t = getTag(tid);
-              return t ? `<span class="task-tag" style="background:${t.color}22; color:${t.color}">${esc(t.name)}</span>` : '';
-            }).join('')}
-          </div>
-        ` : ''}
-      </div>
-    `;
+  list.innerHTML = filtered.map(function(task) {
+    const cat = state.categories.find(function(c) { return c.id === task.categoryId; });
+    const overdue = !task.completed && task.due && new Date(task.due) < new Date();
+    let html = '<div class="task-card" style="border-left-color:' + (cat ? cat.color : 'var(--accent)') + '" onclick="openDetail(' + task.id + ')">';
+    html += '<div class="task-top">';
+    html += '<div class="task-checkbox ' + (task.completed ? 'checked' : '') + '" onclick="toggleTask(event, ' + task.id + ')"></div>';
+    html += '<div class="task-title-wrap">';
+    html += '<div class="task-title ' + (task.completed ? 'completed' : '') + '">' + esc(task.title) + '</div>';
+    if (task.due) {
+      html += '<div class="task-date ' + (overdue ? 'overdue' : '') + '">📅 ' + formatDate(task.due) + (overdue ? ' · просрочено' : '') + '</div>';
+    }
+    html += '</div>';
+    html += '<div class="task-priority priority-' + task.priority + '">' + priorityLabel(task.priority) + '</div>';
+    html += '</div>';
+    if (task.tags && task.tags.length) {
+      html += '<div class="task-tags">';
+      task.tags.forEach(function(tid) {
+        const t = getTag(tid);
+        if (t) html += '<span class="task-tag" style="background:' + t.color + '22; color:' + t.color + '">' + esc(t.name) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
   }).join('');
 }
 
 function updateCounts() {
   const now = new Date();
   document.getElementById('countAll').textContent = state.tasks.length;
-  document.getElementById('countActive').textContent = state.tasks.filter(t => !t.completed).length;
-  document.getElementById('countFinished').textContent = state.tasks.filter(t => t.completed).length;
-  document.getElementById('countOverdue').textContent = state.tasks.filter(t => !t.completed && t.due && new Date(t.due) < now).length;
+  document.getElementById('countActive').textContent = state.tasks.filter(function(t) { return !t.completed; }).length;
+  document.getElementById('countFinished').textContent = state.tasks.filter(function(t) { return t.completed; }).length;
+  document.getElementById('countOverdue').textContent = state.tasks.filter(function(t) { return !t.completed && t.due && new Date(t.due) < now; }).length;
 }
 
 // Filters
-function setFilter(f) {
+window.setFilter = function(f) {
   currentFilter = f;
   currentCategoryId = null;
-  document.querySelectorAll('.category-item[data-filter]').forEach(el => el.classList.remove('active'));
-  const el = document.querySelector(`.category-item[data-filter="${f}"]`);
+  document.querySelectorAll('.category-item[data-filter]').forEach(function(el) { el.classList.remove('active'); });
+  const el = document.querySelector('.category-item[data-filter="' + f + '"]');
   if (el) el.classList.add('active');
   const titles = { all:'Все задачи', active:'Активные', finished:'Завершённые', overdue:'Просроченные' };
   document.getElementById('rightTitle').textContent = titles[f] || 'Задачи';
   renderTasks();
   if (currentPanel === 0) {
     currentPanel = 1;
-    app.style.transform = `translateX(${-window.innerWidth}px)`;
+    app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)';
   }
-}
+};
 
-function filterByCategory(id) {
+window.filterByCategory = function(id) {
   currentFilter = 'category';
   currentCategoryId = id;
-  const cat = state.categories.find(c => c.id === id);
-  document.getElementById('rightTitle').textContent = cat?.name || 'Категория';
-  document.querySelectorAll('.category-item[data-filter]').forEach(el => el.classList.remove('active'));
+  const cat = state.categories.find(function(c) { return c.id === id; });
+  document.getElementById('rightTitle').textContent = cat ? cat.name : 'Категория';
+  document.querySelectorAll('.category-item[data-filter]').forEach(function(el) { el.classList.remove('active'); });
   renderTasks();
   if (currentPanel === 0) {
     currentPanel = 1;
-    app.style.transform = `translateX(${-window.innerWidth}px)`;
+    app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)';
   }
-}
+};
 
 // Tasks
-function openTaskModal() {
+window.openTaskModal = function() {
   editingTaskId = null;
   document.getElementById('taskModalTitle').textContent = 'Новая задача';
   document.getElementById('fTitle').value = '';
@@ -1363,48 +1354,56 @@ function openTaskModal() {
   populateCategorySelect();
   renderTagsSelector();
   openModal('taskModal');
-}
+};
 
 function populateCategorySelect() {
   const sel = document.getElementById('fCategory');
-  sel.innerHTML = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  sel.innerHTML = state.categories.map(function(c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('');
 }
 
 function renderTagsSelector() {
   const tags = getAllTags();
-  document.getElementById('tagsSelector').innerHTML = tags.map(t => 
-    `<div class="tag-option ${selectedTags.includes(t.id) ? 'selected' : ''}" 
-          style="background:${t.color}22; color:${t.color}"
-          onclick="toggleTag('${t.id}')">${esc(t.name)}</div>`
-  ).join('');
+  document.getElementById('tagsSelector').innerHTML = tags.map(function(t) {
+    return '<div class="tag-option ' + (selectedTags.indexOf(t.id) !== -1 ? 'selected' : '') + '" ' +
+      'style="background:' + t.color + '22; color:' + t.color + '" ' +
+      'onclick="toggleTag(\'' + t.id + '\')">' + esc(t.name) + '</div>';
+  }).join('');
 }
 
-function toggleTag(id) {
-  if (selectedTags.includes(id)) selectedTags = selectedTags.filter(x => x !== id);
+window.toggleTag = function(id) {
+  if (selectedTags.indexOf(id) !== -1) selectedTags = selectedTags.filter(function(x) { return x !== id; });
   else selectedTags.push(id);
   renderTagsSelector();
-}
+};
 
-function saveTask() {
+window.saveTask = function() {
   const title = document.getElementById('fTitle').value.trim();
   if (!title) { toast('Введите название'); return; }
   const data = {
-    title,
+    title: title,
     desc: document.getElementById('fDesc').value.trim(),
     categoryId: parseInt(document.getElementById('fCategory').value),
     priority: document.getElementById('fPriority').value,
     due: document.getElementById('fDue').value || null,
-    tags: [...selectedTags]
+    tags: selectedTags.slice()
   };
 
   if (editingTaskId) {
-    const t = state.tasks.find(x => x.id === editingTaskId);
-    if (t) { Object.assign(t, data); t.notified = false; }
+    const t = state.tasks.find(function(x) { return x.id === editingTaskId; });
+    if (t) { 
+      Object.keys(data).forEach(function(k) { t[k] = data[k]; });
+      t.notified = false; 
+    }
     toast('Задача обновлена');
   } else {
     state.tasks.push({
       id: Date.now(),
-      ...data,
+      title: data.title,
+      desc: data.desc,
+      categoryId: data.categoryId,
+      priority: data.priority,
+      due: data.due,
+      tags: data.tags,
       completed: false,
       createdAt: new Date().toISOString(),
       comments: [],
@@ -1417,32 +1416,33 @@ function saveTask() {
   closeModal('taskModal');
   render();
   scheduleNotif();
-}
+};
 
-function toggleTask(e, id) {
+window.toggleTask = function(e, id) {
   e.stopPropagation();
-  const t = state.tasks.find(x => x.id === id);
+  const t = state.tasks.find(function(x) { return x.id === id; });
   if (t) { t.completed = !t.completed; saveState(); render(); }
-}
+};
 
-function openDetail(id) {
-  const t = state.tasks.find(x => x.id === id);
+window.openDetail = function(id) {
+  const t = state.tasks.find(function(x) { return x.id === id; });
   if (!t) return;
   editingTaskId = id;
   document.getElementById('dTitle').textContent = t.title;
   document.getElementById('dDesc').textContent = t.desc || 'Нет описания';
-  const cat = state.categories.find(c => c.id === t.categoryId);
-  document.getElementById('dCategory').innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:${cat?.color}"></span>${cat?.name || '—'}</span>`;
-  document.getElementById('dPriority').innerHTML = `<span class="task-priority priority-${t.priority}">${priorityLabel(t.priority)}</span>`;
+  const cat = state.categories.find(function(c) { return c.id === t.categoryId; });
+  document.getElementById('dCategory').innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:' + (cat ? cat.color : '#888') + '"></span>' + (cat ? esc(cat.name) : '—') + '</span>';
+  document.getElementById('dPriority').innerHTML = '<span class="task-priority priority-' + t.priority + '">' + priorityLabel(t.priority) + '</span>';
   document.getElementById('dDue').textContent = t.due ? formatDateTime(t.due) : 'Не установлен';
   document.getElementById('dCreated').textContent = formatDateTime(t.createdAt);
-  document.getElementById('dTags').innerHTML = (t.tags || []).map(tid => {
+  const tagsHtml = (t.tags || []).map(function(tid) {
     const tag = getTag(tid);
-    return tag ? `<span class="task-tag" style="background:${tag.color}22; color:${tag.color}">${esc(tag.name)}</span>` : '';
-  }).join('') || '<span style="color:var(--text2);font-size:13px">Нет меток</span>';
+    return tag ? '<span class="task-tag" style="background:' + tag.color + '22; color:' + tag.color + '">' + esc(tag.name) + '</span>' : '';
+  }).join('');
+  document.getElementById('dTags').innerHTML = tagsHtml || '<span style="color:var(--text2);font-size:13px">Нет меток</span>';
   renderComments(t);
   openModal('detailModal');
-}
+};
 
 function renderComments(t) {
   const list = document.getElementById('dComments');
@@ -1450,32 +1450,28 @@ function renderComments(t) {
     list.innerHTML = '<div style="color:var(--text2);font-size:13px;padding:8px 0">Нет комментариев</div>';
     return;
   }
-  list.innerHTML = t.comments.map(c => `
-    <div class="comment">
-      <div class="comment-header">
-        <span class="comment-author">${esc(c.author)}</span>
-        <span class="comment-time">${formatDateTime(c.time)}</span>
-      </div>
-      <div class="comment-text">${esc(c.text)}</div>
-    </div>
-  `).join('');
+  list.innerHTML = t.comments.map(function(c) {
+    return '<div class="comment">' +
+      '<div class="comment-header"><span class="comment-author">' + esc(c.author) + '</span><span class="comment-time">' + formatDateTime(c.time) + '</span></div>' +
+      '<div class="comment-text">' + esc(c.text) + '</div></div>';
+  }).join('');
 }
 
-function addComment() {
+window.addComment = function() {
   const input = document.getElementById('commentInput');
   const text = input.value.trim();
   if (!text || !editingTaskId) return;
-  const t = state.tasks.find(x => x.id === editingTaskId);
+  const t = state.tasks.find(function(x) { return x.id === editingTaskId; });
   if (!t.comments) t.comments = [];
-  t.comments.push({ author: 'Вы', text, time: new Date().toISOString() });
+  t.comments.push({ author: 'Вы', text: text, time: new Date().toISOString() });
   saveState();
   input.value = '';
   openDetail(editingTaskId);
   renderTasks();
-}
+};
 
-function editTask() {
-  const t = state.tasks.find(x => x.id === editingTaskId);
+window.editTask = function() {
+  const t = state.tasks.find(function(x) { return x.id === editingTaskId; });
   if (!t) return;
   closeModal('detailModal');
   document.getElementById('taskModalTitle').textContent = 'Редактировать';
@@ -1483,34 +1479,34 @@ function editTask() {
   document.getElementById('fDesc').value = t.desc || '';
   document.getElementById('fPriority').value = t.priority;
   document.getElementById('fDue').value = t.due || '';
-  selectedTags = [...(t.tags || [])];
+  selectedTags = (t.tags || []).slice();
   populateCategorySelect();
   document.getElementById('fCategory').value = t.categoryId;
   renderTagsSelector();
-  setTimeout(() => openModal('taskModal'), 300);
-}
+  setTimeout(function() { openModal('taskModal'); }, 300);
+};
 
-function deleteTask() {
+window.deleteTask = function() {
   if (!confirm('Удалить задачу?')) return;
-  state.tasks = state.tasks.filter(x => x.id !== editingTaskId);
+  state.tasks = state.tasks.filter(function(x) { return x.id !== editingTaskId; });
   saveState();
   closeModal('detailModal');
   render();
   toast('Задача удалена');
-}
+};
 
 // Categories
-function openCategoryModal() {
+window.openCategoryModal = function() {
   editingCatId = null;
   document.getElementById('catModalTitle').textContent = 'Новая категория';
   document.getElementById('catName').value = '';
   selectedColor = '#58a6ff';
   renderColorPicker();
   openModal('categoryModal');
-}
+};
 
-function editCategory(id) {
-  const c = state.categories.find(x => x.id === id);
+window.editCategory = function(id) {
+  const c = state.categories.find(function(x) { return x.id === id; });
   if (!c) return;
   editingCatId = id;
   document.getElementById('catModalTitle').textContent = 'Редактировать';
@@ -1518,53 +1514,53 @@ function editCategory(id) {
   selectedColor = c.color;
   renderColorPicker();
   openModal('categoryModal');
-}
+};
 
 function renderColorPicker() {
-  document.getElementById('colorPicker').innerHTML = COLORS.map(c => 
-    `<div class="color-option ${c === selectedColor ? 'selected' : ''}" 
-          style="background:${c}" 
-          onclick="selectColor('${c}')"></div>`
-  ).join('');
+  document.getElementById('colorPicker').innerHTML = COLORS.map(function(c) {
+    return '<div class="color-option ' + (c === selectedColor ? 'selected' : '') + '" ' +
+      'style="background:' + c + '" ' +
+      'onclick="selectColor(\'' + c + '\')"></div>';
+  }).join('');
 }
 
-function selectColor(c) {
+window.selectColor = function(c) {
   selectedColor = c;
   renderColorPicker();
-}
+};
 
-function saveCategory() {
+window.saveCategory = function() {
   const name = document.getElementById('catName').value.trim();
   if (!name) { toast('Введите название'); return; }
   if (editingCatId) {
-    const c = state.categories.find(x => x.id === editingCatId);
+    const c = state.categories.find(function(x) { return x.id === editingCatId; });
     if (c) { c.name = name; c.color = selectedColor; }
     toast('Категория обновлена');
   } else {
-    state.categories.push({ id: Date.now(), name, color: selectedColor });
+    state.categories.push({ id: Date.now(), name: name, color: selectedColor });
     toast('Категория создана');
   }
   saveState();
   closeModal('categoryModal');
   render();
-}
+};
 
-function deleteCategory(id) {
+window.deleteCategory = function(id) {
   if (!confirm('Удалить категорию?')) return;
-  state.categories = state.categories.filter(c => c.id !== id);
-  state.tasks.forEach(t => { if (t.categoryId === id) t.categoryId = null; });
+  state.categories = state.categories.filter(function(c) { return c.id !== id; });
+  state.tasks.forEach(function(t) { if (t.categoryId === id) t.categoryId = null; });
   if (currentCategoryId === id) { currentFilter = 'all'; currentCategoryId = null; }
   saveState();
   render();
   toast('Категория удалена');
-}
+};
 
 // Calendar
-function openCalendar() {
+window.openCalendar = function() {
   calDate = new Date();
   renderCalendar();
   openModal('calendarModal');
-}
+};
 
 function renderCalendar() {
   const year = calDate.getFullYear();
@@ -1575,43 +1571,43 @@ function renderCalendar() {
   const startDay = (first.getDay() + 6) % 7;
   const today = new Date(); today.setHours(0,0,0,0);
   const grid = document.getElementById('calendarGrid');
-  let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="calendar-day-name">${d}</div>`).join('');
-  for (let i = 0; i < startDay; i++) html += `<div class="calendar-day other-month"></div>`;
+  let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(d) { return '<div class="calendar-day-name">' + d + '</div>'; }).join('');
+  for (let i = 0; i < startDay; i++) html += '<div class="calendar-day other-month"></div>';
   for (let d = 1; d <= last.getDate(); d++) {
     const date = new Date(year, month, d);
     const dateStr = date.toISOString().split('T')[0];
     const isToday = date.getTime() === today.getTime();
-    const hasTasks = state.tasks.some(t => t.due && t.due.startsWith(dateStr));
-    html += `<div class="calendar-day ${isToday ? 'today' : ''} ${hasTasks ? 'has-tasks' : ''}" onclick="selectCalDay('${dateStr}')">${d}</div>`;
+    const hasTasks = state.tasks.some(function(t) { return t.due && t.due.indexOf(dateStr) === 0; });
+    html += '<div class="calendar-day ' + (isToday ? 'today' : '') + ' ' + (hasTasks ? 'has-tasks' : '') + '" onclick="selectCalDay(\'' + dateStr + '\')">' + d + '</div>';
   }
   grid.innerHTML = html;
   document.getElementById('calDayTasks').innerHTML = '';
 }
 
-function changeMonth(d) {
+window.changeMonth = function(d) {
   calDate.setMonth(calDate.getMonth() + d);
   renderCalendar();
-}
+};
 
-function selectCalDay(dateStr) {
-  const dayTasks = state.tasks.filter(t => t.due && t.due.startsWith(dateStr));
+window.selectCalDay = function(dateStr) {
+  const dayTasks = state.tasks.filter(function(t) { return t.due && t.due.indexOf(dateStr) === 0; });
   const container = document.getElementById('calDayTasks');
   if (!dayTasks.length) {
-    container.innerHTML = `<div style="color:var(--text2);font-size:13px;text-align:center;padding:12px">Нет задач на ${formatDate(dateStr)}</div>`;
+    container.innerHTML = '<div style="color:var(--text2);font-size:13px;text-align:center;padding:12px">Нет задач на ' + formatDate(dateStr) + '</div>';
     return;
   }
-  container.innerHTML = `<div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">${formatDate(dateStr)}</div>` + 
-    dayTasks.map(t => {
-      const cat = state.categories.find(c => c.id === t.categoryId);
-      return `<div class="task-card" style="border-left-color:${cat?.color || 'var(--accent)'};margin-bottom:6px" onclick="closeModal('calendarModal');openDetail(${t.id})">
-        <div class="task-title" style="font-size:14px">${esc(t.title)}</div>
-        <div class="task-priority priority-${t.priority}" style="display:inline-block;margin-top:4px">${priorityLabel(t.priority)}</div>
-      </div>`;
-    }).join('');
-}
+  let html = '<div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">' + formatDate(dateStr) + '</div>';
+  html += dayTasks.map(function(t) {
+    const cat = state.categories.find(function(c) { return c.id === t.categoryId; });
+    return '<div class="task-card" style="border-left-color:' + (cat ? cat.color : 'var(--accent)') + ';margin-bottom:6px" onclick="closeModal(\'calendarModal\');openDetail(' + t.id + ')">' +
+      '<div class="task-title" style="font-size:14px">' + esc(t.title) + '</div>' +
+      '<div class="task-priority priority-' + t.priority + '" style="display:inline-block;margin-top:4px">' + priorityLabel(t.priority) + '</div></div>';
+  }).join('');
+  container.innerHTML = html;
+};
 
 // Settings
-function openSettings() { openModal('settingsModal'); }
+window.openSettings = function() { openModal('settingsModal'); };
 
 function applySettings() {
   document.body.classList.toggle('light', state.settings.theme === 'light');
@@ -1623,30 +1619,31 @@ function applySettings() {
   if (!('Notification' in window)) {
     notifDesc.textContent = 'Браузер не поддерживает уведомления';
   } else if (Notification.permission === 'denied') {
-    notifDesc.textContent = 'Уведомления заблокированы в настройках браузера';
+    notifDesc.textContent = 'Уведомления заблокированы в браузере';
   } else if (Notification.permission === 'granted') {
     notifDesc.textContent = 'Уведомления включены';
   } else {
     notifDesc.textContent = 'Нажмите для включения';
   }
   
-  document.querySelector('meta[name="theme-color"]').content = state.settings.theme === 'dark' ? '#0d1117' : '#f6f8fa';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = state.settings.theme === 'dark' ? '#0d1117' : '#f6f8fa';
 }
 
-function toggleTheme() {
+window.toggleTheme = function() {
   state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
   saveState();
   applySettings();
-}
+};
 
-function toggleSound() {
+window.toggleSound = function() {
   state.settings.sound = !state.settings.sound;
   saveState();
   applySettings();
   if (state.settings.sound) playSound();
-}
+};
 
-function toggleNotif() {
+window.toggleNotif = function() {
   if (state.settings.notif) {
     state.settings.notif = false;
     saveState();
@@ -1674,7 +1671,7 @@ function toggleNotif() {
     return;
   }
   
-  Notification.requestPermission().then(p => {
+  Notification.requestPermission().then(function(p) {
     if (p === 'granted') {
       state.settings.notif = true;
       saveState();
@@ -1684,81 +1681,81 @@ function toggleNotif() {
     } else {
       toast('Разрешение отклонено');
     }
-  }).catch(err => {
-    toast('Ошибка: ' + err.message);
+  }).catch(function() {
+    toast('Ошибка при запросе разрешений');
   });
-}
+};
 
 // Tag Manager
-function openTagManager() {
+window.openTagManager = function() {
   closeModal('settingsModal');
   selectedTagColor = '#58a6ff';
-  renderTagManager();
-  setTimeout(() => openModal('tagManagerModal'), 300);
-}
+  setTimeout(function() {
+    renderTagManager();
+    openModal('tagManagerModal');
+  }, 300);
+};
 
 function renderTagManager() {
   const tags = getAllTags();
-  document.getElementById('tagManagerList').innerHTML = tags.map(t => `
-    <div class="tag-manager-item">
-      <div class="tag-color" style="background:${t.color}"></div>
-      <div class="tag-name">${esc(t.name)}</div>
-      <button class="delete" onclick="deleteTag('${t.id}')">✕</button>
-    </div>
-  `).join('');
+  document.getElementById('tagManagerList').innerHTML = tags.map(function(t) {
+    return '<div class="tag-manager-item">' +
+      '<div class="tag-color" style="background:' + t.color + '"></div>' +
+      '<div class="tag-name">' + esc(t.name) + '</div>' +
+      '<button class="delete" onclick="deleteTag(\'' + t.id + '\')">✕</button></div>';
+  }).join('');
   
-  document.getElementById('tagColorPicker').innerHTML = COLORS.map(c => 
-    `<div class="color-option ${c === selectedTagColor ? 'selected' : ''}" 
-          style="background:${c}; width:28px; height:28px"
-          onclick="selectTagColor('${c}')"></div>`
-  ).join('');
+  document.getElementById('tagColorPicker').innerHTML = COLORS.map(function(c) {
+    return '<div class="color-option ' + (c === selectedTagColor ? 'selected' : '') + '" ' +
+      'style="background:' + c + '; width:28px; height:28px" ' +
+      'onclick="selectTagColor(\'' + c + '\')"></div>';
+  }).join('');
 }
 
-function selectTagColor(c) {
+window.selectTagColor = function(c) {
   selectedTagColor = c;
   renderTagManager();
-}
+};
 
-function addTag() {
+window.addTag = function() {
   const name = document.getElementById('newTagName').value.trim();
   if (!name) { toast('Введите название'); return; }
-  
   const id = 'tag_' + Date.now();
-  state.tags.push({ id, name, color: selectedTagColor });
+  state.tags.push({ id: id, name: name, color: selectedTagColor });
   saveState();
   document.getElementById('newTagName').value = '';
   renderTagManager();
   toast('Метка создана');
-}
+};
 
-function deleteTag(id) {
-  if (!confirm('Удалить метку? Она будет удалена из всех задач.')) return;
-  state.tags = state.tags.filter(t => t.id !== id);
-  state.tasks.forEach(t => {
-    if (t.tags) t.tags = t.tags.filter(tid => tid !== id);
+window.deleteTag = function(id) {
+  if (!confirm('Удалить метку?')) return;
+  state.tags = state.tags.filter(function(t) { return t.id !== id; });
+  state.tasks.forEach(function(t) {
+    if (t.tags) t.tags = t.tags.filter(function(tid) { return tid !== id; });
   });
   saveState();
   renderTagManager();
   renderTasks();
   toast('Метка удалена');
-}
+};
 
 // Notifications
 let notifTimers = [];
 function scheduleNotif() {
-  notifTimers.forEach(t => clearTimeout(t));
+  notifTimers.forEach(function(t) { clearTimeout(t); });
   notifTimers = [];
   if (!state.settings.notif) return;
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   
   const now = Date.now();
-  state.tasks.forEach(t => {
+  state.tasks.forEach(function(t) {
     if (t.completed || t.notified || !t.due) return;
     const due = new Date(t.due).getTime();
     const diff = due - now;
     if (diff > 0 && diff < 7 * 24 * 60 * 60 * 1000) {
-      const timer = setTimeout(() => sendNotif(t), diff);
+      const timer = setTimeout(function() { sendNotif(t); }, diff);
       notifTimers.push(timer);
     }
   });
@@ -1767,12 +1764,14 @@ function scheduleNotif() {
 function sendNotif(t) {
   if (!state.settings.notif) return;
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const cat = state.categories.find(c => c.id === t.categoryId);
-  new Notification(`⏰ Срок: ${t.title}`, {
-    body: cat ? `${cat.name} · ${priorityLabel(t.priority)}` : priorityLabel(t.priority),
-    tag: `task-${t.id}`,
-    requireInteraction: true
-  });
+  const cat = state.categories.find(function(c) { return c.id === t.categoryId; });
+  try {
+    new Notification('⏰ Срок: ' + t.title, {
+      body: cat ? cat.name + ' · ' + priorityLabel(t.priority) : priorityLabel(t.priority),
+      tag: 'task-' + t.id,
+      requireInteraction: true
+    });
+  } catch(e) {}
   t.notified = true;
   saveState();
   if (state.settings.sound) playSound();
@@ -1796,13 +1795,18 @@ function playSound() {
 // Modals
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+window.closeModal = closeModal;
 
-document.querySelectorAll('.modal').forEach(m => {
-  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
+document.querySelectorAll('.modal').forEach(function(m) {
+  m.addEventListener('click', function(e) { if (e.target === m) m.classList.remove('active'); });
 });
 
 // Utils
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function esc(s) { 
+  return String(s).replace(/[&<>"']/g, function(c) { 
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; 
+  }); 
+}
 function priorityLabel(p) { return { high: 'Высокий', medium: 'Средний', low: 'Низкий' }[p] || p; }
 function formatDate(s) {
   if (!s) return '';
@@ -1818,7 +1822,7 @@ function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
+  setTimeout(function() { t.classList.remove('show'); }, 2000);
 }
 
 document.getElementById('searchInput').addEventListener('input', renderTasks);
@@ -1828,6 +1832,8 @@ render();
 updateSubtitle();
 scheduleNotif();
 setInterval(scheduleNotif, 60000);
+
+})();
 </script>
 </body>
 </html>
