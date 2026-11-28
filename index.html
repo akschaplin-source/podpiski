@@ -57,7 +57,7 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 .task-card { border-left: 4px solid var(--accent); }
 .task-card:active, .cart-item:active { transform: scale(0.98); }
 .task-card.overdue { border-left-color: var(--danger); background: rgba(248,81,73,0.05); }
-.task-top, .cart-item-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.task-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
 .task-checkbox { width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 7px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
 .task-checkbox.checked { background: var(--accent2); border-color: var(--accent2); }
 .task-checkbox.checked::after { content: '✓'; color: white; font-size: 13px; font-weight: 700; }
@@ -73,7 +73,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 .task-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .task-tag { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
 
-/* Cart item */
 .cart-item { border-left: 4px solid var(--cart); display: flex; align-items: center; gap: 12px; }
 .cart-item.checked { opacity: 0.5; }
 .cart-item.checked .cart-name { text-decoration: line-through; }
@@ -87,20 +86,19 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 .cart-delete:active { background: var(--danger); color: white; }
 
 .cart-add { background: var(--bg2); border: 2px dashed var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
-.cart-add input { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 14px; }
-.cart-add button { background: var(--cart); border: none; color: white; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
-.cart-add select { background: var(--bg3); border: none; color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+.cart-add input { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 14px; min-width: 0; }
+.cart-add button { background: var(--cart); border: none; color: white; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+.cart-add select { background: var(--bg3); border: none; color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 12px; flex-shrink: 0; }
 
 .cart-header-info { background: linear-gradient(135deg, rgba(247,120,186,0.15), rgba(188,140,255,0.15)); border: 1px solid var(--cart); border-radius: 12px; padding: 12px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
 .cart-header-info .cart-icon { font-size: 24px; }
-.cart-header-info .cart-info-block { flex: 1; }
+.cart-header-info .cart-info-block { flex: 1; min-width: 0; }
 .cart-header-info .cart-list-name { font-weight: 700; font-size: 14px; }
 .cart-header-info .cart-code { font-size: 11px; color: var(--text2); }
-.cart-header-info button { background: var(--bg3); border: none; color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+.cart-header-info button { background: var(--bg3); border: none; color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
 
 .fab { position: fixed; bottom: 24px; right: 24px; width: 56px; height: 56px; border-radius: 18px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; font-size: 28px; cursor: pointer; box-shadow: 0 8px 24px var(--shadow); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .fab:active { transform: scale(0.9); }
-.fab-cart { background: linear-gradient(135deg, var(--cart), #bc8cff); }
 
 .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
 .modal.active { display: flex; }
@@ -196,7 +194,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 <div class="error-banner" id="errorBanner"></div>
 
 <div class="app" id="app">
-  <!-- PANEL 1: Categories & Settings -->
   <div class="panel" id="panel1">
     <div class="header">
       <div class="header-top">
@@ -209,7 +206,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
     <div class="content">
       <div class="section-title"><span>Категории</span><button onclick="openCategoryModal()">+</button></div>
       <div class="category-list" id="categoryList"></div>
-
       <div class="section-title"><span>Фильтры</span></div>
       <div class="category-list">
         <div class="category-item" data-filter="all" onclick="setFilter('all')">
@@ -235,13 +231,10 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
       </div>
     </div>
     <div class="nav-dots">
-      <div class="nav-dot active"></div>
-      <div class="nav-dot"></div>
-      <div class="nav-dot"></div>
+      <div class="nav-dot active"></div><div class="nav-dot"></div><div class="nav-dot"></div>
     </div>
   </div>
 
-  <!-- PANEL 2: Tasks -->
   <div class="panel" id="panel2">
     <div class="header">
       <div class="right-title" id="rightTitle">Все задачи</div>
@@ -254,13 +247,10 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
     <div class="content" id="taskList"></div>
     <button class="fab" onclick="openTaskModal()">+</button>
     <div class="nav-dots">
-      <div class="nav-dot"></div>
-      <div class="nav-dot active"></div>
-      <div class="nav-dot"></div>
+      <div class="nav-dot"></div><div class="nav-dot active"></div><div class="nav-dot"></div>
     </div>
   </div>
 
-  <!-- PANEL 3: Shopping Cart -->
   <div class="panel" id="panel3">
     <div class="header">
       <div class="header-top">
@@ -272,14 +262,11 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
     </div>
     <div class="content" id="cartContent"></div>
     <div class="nav-dots">
-      <div class="nav-dot"></div>
-      <div class="nav-dot"></div>
-      <div class="nav-dot active"></div>
+      <div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot active"></div>
     </div>
   </div>
 </div>
 
-<!-- Task Modal -->
 <div class="modal" id="taskModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -304,7 +291,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Detail Modal -->
 <div class="modal" id="detailModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -339,7 +325,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Category Modal -->
 <div class="modal" id="categoryModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -358,7 +343,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Calendar Modal -->
 <div class="modal" id="calendarModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -378,7 +362,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Settings Modal -->
 <div class="modal" id="settingsModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -423,7 +406,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Cart Settings Modal -->
 <div class="modal" id="cartSettingsModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -435,7 +417,6 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
   </div>
 </div>
 
-<!-- Tag Manager Modal -->
 <div class="modal" id="tagManagerModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -458,12 +439,13 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// ===== SUPABASE (только для корзины) =====
+// ===== SUPABASE CONFIG =====
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
+
 var supabase = null;
 try {
-  if (SUPABASE_URL.indexOf('YOUR_PROJECT') === -1) {
+  if (SUPABASE_URL.indexOf('YOUR_PROJECT') === -1 && SUPABASE_KEY.indexOf('YOUR_ANON') === -1) {
     supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   }
 } catch(e) { console.error('Supabase init error', e); }
@@ -480,12 +462,11 @@ var selectedTags = [];
 var selectedColor = '#58a6ff';
 var selectedTagColor = '#58a6ff';
 var calDate = new Date();
-var currentPanel = 1; // 0=categories, 1=tasks, 2=cart
+var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
 var NativeNotifications = null;
 
-// Cart state
 var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
@@ -515,7 +496,6 @@ function getNotifId(task) {
   return isNaN(n) || n <= 0 ? 1 : n;
 }
 
-// ===== USER ID =====
 function getUserId() {
   var id = localStorage.getItem('taskflow_user_id');
   if (!id) {
@@ -525,7 +505,6 @@ function getUserId() {
   return id;
 }
 
-// ===== LOCAL STATE =====
 function loadLocalState() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
@@ -580,7 +559,7 @@ function importBackup(event) {
   event.target.value = '';
 }
 
-// ===== CART (SUPABASE) =====
+// ===== CART =====
 function generateCartCode() {
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var code = '';
@@ -630,6 +609,7 @@ async function loadCartItems() {
 
 async function createCartList(name) {
   if (!supabase) { toast('Supabase не настроен'); return; }
+  if (!name) { toast('Введите название'); return; }
   try {
     var code = generateCartCode();
     var { data, error } = await supabase.from('shopping_lists')
@@ -645,16 +625,17 @@ async function createCartList(name) {
     renderCartActive();
     toast('✅ Корзина создана! Код: ' + code);
   } catch(e) {
-    toast('❌ Ошибка: ' + e.message);
+    toast('❌ Ошибка: ' + (e.message || e));
   }
 }
 
 async function joinCartList(code) {
   if (!supabase) { toast('Supabase не настроен'); return; }
+  if (!code) { toast('Введите код'); return; }
   try {
     var { data: list, error } = await supabase.from('shopping_lists')
       .select('*')
-      .eq('code', code.toUpperCase())
+      .eq('code', code.toUpperCase().trim())
       .single();
     if (error || !list) { toast('❌ Корзина не найдена'); return; }
     await supabase.from('shopping_list_members')
@@ -665,7 +646,7 @@ async function joinCartList(code) {
     renderCartActive();
     toast('✅ Вы подключились к корзине ' + list.name);
   } catch(e) {
-    toast('❌ Ошибка: ' + e.message);
+    toast('❌ Ошибка: ' + (e.message || e));
   }
 }
 
@@ -747,10 +728,9 @@ async function clearCheckedItems() {
   toast('Отмеченные удалены');
 }
 
-// Cart render functions
 function renderCartNoCloud() {
   document.getElementById('cartContent').innerHTML = 
-    '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не настроен</div><div style="font-size:12px;margin-top:8px">Настройте URL и ключ в коде</div></div>';
+    '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не настроен</div><div style="font-size:12px;margin-top:8px">Проверьте URL и ключ в коде</div></div>';
 }
 
 function renderCartJoin() {
@@ -803,7 +783,6 @@ function renderCartItems() {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
     return;
   }
-  // Sort: unchecked first
   var sorted = cartItems.slice().sort(function(a, b) {
     if (a.checked !== b.checked) return a.checked ? 1 : -1;
     return 0;
@@ -1534,7 +1513,6 @@ try {
   render();
   scheduleNotif();
   loadCartList();
-  // Auto-refresh cart every 10 seconds
   if (supabase) {
     cartRefreshTimer = setInterval(function() {
       if (currentCartList) loadCartItems().then(renderCartItems);
