@@ -721,6 +721,19 @@ html, body {
 }
 
 .error-banner.show { display: block; }
+
+.test-btn {
+  background: var(--bg3);
+  border: none;
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.test-btn:active { background: var(--border); }
 </style>
 </head>
 <body>
@@ -948,6 +961,13 @@ html, body {
         </div>
         <div class="toggle" id="notifToggle" onclick="toggleNotif()"></div>
       </div>
+      <div class="setting-row" style="border:none;">
+        <div>
+          <div class="setting-label">Проверка уведомлений</div>
+          <div class="setting-desc">Пришлёт тестовое через 5 секунд</div>
+        </div>
+        <button class="test-btn" onclick="testNotif()">🔔 Тест</button>
+      </div>
       <div class="setting-row" style="border:none; cursor:pointer;" onclick="openTagManager()">
         <div>
           <div class="setting-label">Управление метками</div>
@@ -987,7 +1007,6 @@ html, body {
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ =====
 var STORAGE_KEY = 'taskflow_v3';
 var state;
 var currentFilter = 'all';
@@ -1002,6 +1021,21 @@ var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var catDragIdx = null, catDragStartY = 0;
 var notifTimers = [];
+var NativeNotifications = null;
+
+function initNativeNotifications() {
+  try {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+      NativeNotifications = window.Capacitor.Plugins.LocalNotifications;
+    }
+  } catch(e) {}
+}
+
+function getNotifId(task) {
+  var s = String(task.id);
+  var n = parseInt(s.slice(-6), 10);
+  return isNaN(n) || n <= 0 ? 1 : n;
+}
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -1014,7 +1048,6 @@ var DEFAULT_TAGS = [
 
 var COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f778ba','#79c0ff','#56d364','#e3b341'];
 
-// ===== ЗАГРУЗКА СОСТОЯНИЯ С ЗАЩИТОЙ =====
 function loadState() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
@@ -1031,7 +1064,7 @@ function loadState() {
       return s;
     }
   } catch(e) {
-    showError('Ошибка загрузки данных: ' + e.message);
+    showError('Ошибка загрузки: ' + e.message);
     localStorage.removeItem(STORAGE_KEY);
   }
   return {
@@ -1054,9 +1087,7 @@ function saveState() {
   }
 }
 
-function getAllTags() {
-  return state.tags || [];
-}
+function getAllTags() { return state.tags || []; }
 
 function getTag(id) {
   var tags = getAllTags();
@@ -1066,7 +1097,6 @@ function getTag(id) {
   return null;
 }
 
-// ===== УТИЛИТЫ =====
 function esc(s) {
   if (s === null || s === undefined) return '';
   return String(s).replace(/[&<>"']/g, function(c) {
@@ -1107,10 +1137,8 @@ function showError(msg) {
   b.textContent = msg;
   b.classList.add('show');
   setTimeout(function() { b.classList.remove('show'); }, 5000);
-  console.error(msg);
 }
 
-// ===== МОДАЛКИ =====
 function openModal(id) {
   var m = document.getElementById(id);
   if (m) m.classList.add('active');
@@ -1121,7 +1149,6 @@ function closeModal(id) {
   if (m) m.classList.remove('active');
 }
 
-// ===== СВАЙП =====
 var app = document.getElementById('app');
 
 app.addEventListener('touchstart', function(e) {
@@ -1160,7 +1187,6 @@ function updateSubtitle() {
   if (el) el.textContent = currentPanel === 0 ? 'Свайп вправо → задачи' : 'Свайп влево → категории';
 }
 
-// ===== РЕНДЕР =====
 function render() {
   try {
     renderCategories();
@@ -1169,7 +1195,6 @@ function render() {
     applySettings();
   } catch(e) {
     showError('Ошибка рендера: ' + e.message);
-    console.error(e);
   }
 }
 
@@ -1300,7 +1325,6 @@ function updateCounts() {
   document.getElementById('countOverdue').textContent = overdue;
 }
 
-// ===== ФИЛЬТРЫ =====
 function setFilter(f) {
   currentFilter = f;
   currentCategoryId = null;
@@ -1334,7 +1358,6 @@ function filterByCategory(id) {
   }
 }
 
-// ===== ЗАДАЧИ =====
 function openTaskModal() {
   editingTaskId = null;
   document.getElementById('taskModalTitle').textContent = 'Новая задача';
@@ -1432,6 +1455,7 @@ function toggleTask(id) {
       state.tasks[i].completed = !state.tasks[i].completed;
       saveState();
       render();
+      scheduleNotif();
       break;
     }
   }
@@ -1530,10 +1554,10 @@ function deleteTask() {
   saveState();
   closeModal('detailModal');
   render();
+  scheduleNotif();
   toast('Задача удалена');
 }
 
-// ===== КАТЕГОРИИ =====
 function openCategoryModal() {
   editingCatId = null;
   document.getElementById('catModalTitle').textContent = 'Новая категория';
@@ -1609,7 +1633,6 @@ function deleteCategory(id) {
   toast('Категория удалена');
 }
 
-// ===== КАЛЕНДАРЬ =====
 function openCalendar() {
   calDate = new Date();
   renderCalendar();
@@ -1678,7 +1701,6 @@ function selectCalDay(dateStr) {
   container.innerHTML = html;
 }
 
-// ===== НАСТРОЙКИ =====
 function openSettings() { openModal('settingsModal'); }
 
 function applySettings() {
@@ -1688,14 +1710,14 @@ function applySettings() {
   document.getElementById('notifToggle').classList.toggle('on', state.settings.notif);
 
   var notifDesc = document.getElementById('notifDesc');
-  if (!('Notification' in window)) {
-    notifDesc.textContent = 'Браузер не поддерживает уведомления';
-  } else if (Notification.permission === 'denied') {
-    notifDesc.textContent = 'Уведомления заблокированы в браузере';
-  } else if (Notification.permission === 'granted') {
-    notifDesc.textContent = 'Уведомления включены';
+  if (NativeNotifications) {
+    notifDesc.textContent = state.settings.notif ? 'Нативные уведомления Android активны' : 'Нативные уведомления Android';
+  } else if ('Notification' in window) {
+    if (Notification.permission === 'denied') notifDesc.textContent = 'Уведомления заблокированы в браузере';
+    else if (Notification.permission === 'granted') notifDesc.textContent = 'Уведомления включены';
+    else notifDesc.textContent = 'Нажмите для включения';
   } else {
-    notifDesc.textContent = 'Нажмите для включения';
+    notifDesc.textContent = 'Не поддерживаются';
   }
 
   var meta = document.querySelector('meta[name="theme-color"]');
@@ -1720,30 +1742,41 @@ function toggleNotif() {
     state.settings.notif = false;
     saveState();
     applySettings();
+    scheduleNotif();
     toast('Уведомления выключены');
     return;
   }
 
-  if (!('Notification' in window)) {
-    toast('Браузер не поддерживает уведомления');
+  if (NativeNotifications) {
+    NativeNotifications.requestPermissions().then(function(status) {
+      if (status.display === 1) {
+        state.settings.notif = true;
+        saveState();
+        applySettings();
+        scheduleNotif();
+        toast('Push-уведомления включены');
+      } else {
+        toast('Разрешите уведомления в настройках Android');
+      }
+    }).catch(function(err) {
+      toast('Ошибка: ' + (err && err.message ? err.message : 'неизвестная'));
+    });
     return;
   }
 
-  if (Notification.permission === 'denied') {
-    toast('Разрешите уведомления в настройках браузера');
-    return;
-  }
-
-  if (Notification.permission === 'granted') {
-    state.settings.notif = true;
-    saveState();
-    applySettings();
-    scheduleNotif();
-    toast('Уведомления включены');
-    return;
-  }
-
-  try {
+  if ('Notification' in window) {
+    if (Notification.permission === 'granted') {
+      state.settings.notif = true;
+      saveState();
+      applySettings();
+      scheduleNotif();
+      toast('Уведомления включены');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      toast('Разрешите уведомления в настройках браузера');
+      return;
+    }
     Notification.requestPermission().then(function(p) {
       if (p === 'granted') {
         state.settings.notif = true;
@@ -1754,26 +1787,47 @@ function toggleNotif() {
       } else {
         toast('Разрешение отклонено');
       }
-    }).catch(function() {
-      toast('Ошибка при запросе разрешений');
     });
-  } catch(e) {
-    toast('Ошибка: ' + e.message);
+    return;
+  }
+
+  toast('Уведомления не поддерживаются');
+}
+
+function testNotif() {
+  if (NativeNotifications) {
+    NativeNotifications.schedule({
+      notifications: [{
+        id: 999999,
+        title: '🔔 Тест',
+        body: 'Уведомления работают!',
+        schedule: { at: new Date(Date.now() + 5000) },
+        autoCancel: true
+      }]
+    }).then(function() {
+      toast('Тестовое уведомление придёт через 5 секунд');
+    }).catch(function(err) {
+      toast('Ошибка: ' + (err && err.message ? err.message : 'неизвестная'));
+    });
+  } else if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('🔔 Тест', { body: 'Уведомления работают!' });
+  } else {
+    toast('Сначала включите уведомления');
   }
 }
 
 function resetData() {
-  if (!confirm('Удалить ВСЕ данные? Это действие нельзя отменить.')) return;
+  if (!confirm('Удалить ВСЕ данные?')) return;
   localStorage.removeItem(STORAGE_KEY);
   state = loadState();
   currentFilter = 'all';
   currentCategoryId = null;
   closeModal('settingsModal');
   render();
+  scheduleNotif();
   toast('Данные сброшены');
 }
 
-// ===== МЕТКИ =====
 function openTagManager() {
   closeModal('settingsModal');
   selectedTagColor = '#58a6ff';
@@ -1838,41 +1892,70 @@ function deleteTag(id) {
   toast('Метка удалена');
 }
 
-// ===== УВЕДОМЛЕНИЯ =====
 function scheduleNotif() {
   for (var i = 0; i < notifTimers.length; i++) clearTimeout(notifTimers[i]);
   notifTimers = [];
-  if (!state.settings.notif) return;
-  if (!('Notification' in window)) return;
-  if (Notification.permission !== 'granted') return;
+
+  if (!state.settings.notif) {
+    if (NativeNotifications) {
+      try { NativeNotifications.removeAll(); } catch(e) {}
+    }
+    return;
+  }
 
   var now = Date.now();
+  var pending = [];
   for (var i = 0; i < state.tasks.length; i++) {
     var t = state.tasks[i];
-    if (t.completed || t.notified || !t.due) continue;
+    if (t.completed || !t.due) continue;
+    var dueTime = new Date(t.due).getTime();
+    if (dueTime > now) pending.push(t);
+  }
+
+  if (NativeNotifications) {
     try {
-      var due = new Date(t.due).getTime();
-      var diff = due - now;
-      if (diff > 0 && diff < 7 * 24 * 60 * 60 * 1000) {
-        (function(task, delay) {
-          var timer = setTimeout(function() { sendNotif(task); }, delay);
-          notifTimers.push(timer);
-        })(t, diff);
-      }
+      NativeNotifications.removeAll().then(function() {
+        if (!pending.length) return;
+        var notifs = [];
+        for (var i = 0; i < pending.length; i++) {
+          var t = pending[i];
+          var cat = null;
+          for (var j = 0; j < state.categories.length; j++) {
+            if (state.categories[j].id === t.categoryId) { cat = state.categories[j]; break; }
+          }
+          notifs.push({
+            id: getNotifId(t),
+            title: '⏰ Срок: ' + t.title,
+            body: (cat ? cat.name + ' · ' : '') + priorityLabel(t.priority),
+            schedule: { at: new Date(t.due) },
+            autoCancel: true
+          });
+        }
+        NativeNotifications.schedule({ notifications: notifs }).catch(function() {});
+      }).catch(function() {});
     } catch(e) {}
+    return;
+  }
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    for (var i = 0; i < pending.length; i++) {
+      (function(task, delay) {
+        var timer = setTimeout(function() { sendBrowserNotif(task); }, delay);
+        notifTimers.push(timer);
+      })(pending[i], new Date(pending[i].due).getTime() - now);
+    }
   }
 }
 
-function sendNotif(t) {
+function sendBrowserNotif(t) {
   if (!state.settings.notif) return;
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
   var cat = null;
   for (var i = 0; i < state.categories.length; i++) {
     if (state.categories[i].id === t.categoryId) { cat = state.categories[i]; break; }
   }
   try {
     new Notification('⏰ Срок: ' + t.title, {
-      body: cat ? cat.name + ' · ' + priorityLabel(t.priority) : priorityLabel(t.priority),
+      body: (cat ? cat.name + ' · ' : '') + priorityLabel(t.priority),
       tag: 'task-' + t.id,
       requireInteraction: true
     });
@@ -1899,7 +1982,6 @@ function playSound() {
   } catch(e) {}
 }
 
-// ===== ЗАКРЫТИЕ МОДАЛОК ПО КЛИКУ НА ФОН =====
 var modals = document.querySelectorAll('.modal');
 for (var i = 0; i < modals.length; i++) {
   (function(m) {
@@ -1909,20 +1991,17 @@ for (var i = 0; i < modals.length; i++) {
   })(modals[i]);
 }
 
-// ===== ПОИСК =====
 document.getElementById('searchInput').addEventListener('input', renderTasks);
 
-// ===== СТАРТ =====
 try {
+  initNativeNotifications();
   state = loadState();
   render();
   updateSubtitle();
-  scheduleNotif();
+  if (state.settings.notif) scheduleNotif();
   setInterval(scheduleNotif, 60000);
-  console.log('TaskFlow запущен. Задач:', state.tasks.length);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
-  console.error(e);
 }
 </script>
 </body>
