@@ -187,6 +187,12 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 
 .backup-btns { display: flex; gap: 10px; margin-top: 12px; }
 .backup-btns button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
+
+.cart-input { width: 100%; background: var(--bg); border: 1px solid var(--border); padding: 12px; border-radius: 10px; color: var(--text); margin-bottom: 10px; font-size: 14px; }
+.cart-input:focus { border-color: var(--cart); outline: none; }
+.cart-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
+.cart-btn-primary { background: linear-gradient(135deg, var(--cart), #bc8cff); color: white; }
+.cart-btn-secondary { background: var(--bg3); color: var(--text); }
 </style>
 </head>
 <body>
@@ -437,19 +443,26 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 
 <div class="toast" id="toast"></div>
 
-<script src="lib/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // ===== SUPABASE CONFIG =====
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
 var supabase = null;
+
+// Простая и надёжная проверка
 try {
-  if (SUPABASE_URL.length > 10 && SUPABASE_KEY.length > 10) {
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-}
+  if (typeof window.supabase !== 'undefined' && SUPABASE_URL.length > 10 && SUPABASE_KEY.length > 10) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    console.log('✅ Supabase клиент создан');
+  } else {
+    console.warn('⚠️ Supabase недоступен');
   }
-} catch(e) { console.error('Supabase init error', e); }
+} catch(e) {
+  console.error('❌ Ошибка Supabase:', e);
+  supabase = null;
+}
 
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
@@ -526,15 +539,17 @@ function saveLocalState() {
 
 // ===== BACKUP =====
 function exportBackup() {
-  var data = JSON.stringify(state, null, 2);
-  var blob = new Blob([data], { type: 'application/json' });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = 'taskflow_backup_' + new Date().toISOString().split('T')[0] + '.json';
-  a.click();
-  URL.revokeObjectURL(url);
-  toast('✅ Резервная копия сохранена');
+  try {
+    var data = JSON.stringify(state, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'taskflow_backup_' + new Date().toISOString().split('T')[0] + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('✅ Резервная копия сохранена');
+  } catch(e) { toast('❌ Ошибка экспорта'); }
 }
 
 function importBackup(event) {
@@ -569,169 +584,192 @@ function generateCartCode() {
 }
 
 async function loadCartList() {
-  if (!supabase) {
-    renderCartNoCloud();
-    return;
-  }
-  var savedCartId = localStorage.getItem('taskflow_cart_list_id');
-  if (!savedCartId) {
-    renderCartJoin();
-    return;
-  }
   try {
-    var { data: list } = await supabase.from('shopping_lists').select('*').eq('id', savedCartId).single();
-    if (!list) {
+    if (!supabase) {
+      renderCartNoCloud();
+      return;
+    }
+    var savedCartId = localStorage.getItem('taskflow_cart_list_id');
+    if (!savedCartId) {
+      renderCartJoin();
+      return;
+    }
+    var result = await supabase.from('shopping_lists').select('*').eq('id', savedCartId).single();
+    if (result.error || !result.data) {
       localStorage.removeItem('taskflow_cart_list_id');
       renderCartJoin();
       return;
     }
-    currentCartList = list;
+    currentCartList = result.data;
     await loadCartItems();
     renderCartActive();
   } catch(e) {
-    console.error('Load cart error', e);
+    console.error('Load cart error:', e);
     renderCartJoin();
   }
 }
 
 async function loadCartItems() {
-  if (!currentCartList || !supabase) return;
   try {
-    var { data: items } = await supabase.from('shopping_items')
+    if (!currentCartList || !supabase) return;
+    var result = await supabase.from('shopping_items')
       .select('*')
       .eq('list_id', currentCartList.id)
       .order('created_at', { ascending: true });
-    cartItems = items || [];
+    cartItems = result.data || [];
   } catch(e) {
-    console.error('Load items error', e);
+    console.error('Load items error:', e);
     cartItems = [];
   }
 }
 
 async function createCartList(name) {
-  if (!supabase) { toast('Supabase не настроен'); return; }
-  if (!name) { toast('Введите название'); return; }
   try {
+    if (!supabase) { toast('❌ Supabase не подключён'); return; }
+    if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
-    var { data, error } = await supabase.from('shopping_lists')
+    var result = await supabase.from('shopping_lists')
       .insert({ name: name, code: code })
       .select()
       .single();
-    if (error) throw error;
+    if (result.error) {
+      toast('❌ Ошибка: ' + result.error.message);
+      return;
+    }
     await supabase.from('shopping_list_members')
-      .insert({ list_id: data.id, user_id: userId, role: 'owner' });
-    currentCartList = data;
-    localStorage.setItem('taskflow_cart_list_id', data.id);
+      .insert({ list_id: result.data.id, user_id: userId, role: 'owner' });
+    currentCartList = result.data;
+    localStorage.setItem('taskflow_cart_list_id', result.data.id);
     cartItems = [];
     renderCartActive();
     toast('✅ Корзина создана! Код: ' + code);
   } catch(e) {
-    toast('❌ Ошибка: ' + (e.message || e));
+    toast('❌ Ошибка: ' + e.message);
   }
 }
 
 async function joinCartList(code) {
-  if (!supabase) { toast('Supabase не настроен'); return; }
-  if (!code) { toast('Введите код'); return; }
   try {
-    var { data: list, error } = await supabase.from('shopping_lists')
+    if (!supabase) { toast('❌ Supabase не подключён'); return; }
+    if (!code) { toast('Введите код'); return; }
+    var result = await supabase.from('shopping_lists')
       .select('*')
       .eq('code', code.toUpperCase().trim())
       .single();
-    if (error || !list) { toast('❌ Корзина не найдена'); return; }
+    if (result.error || !result.data) { toast('❌ Корзина не найдена'); return; }
     await supabase.from('shopping_list_members')
-      .upsert({ list_id: list.id, user_id: userId, role: 'member' });
-    currentCartList = list;
-    localStorage.setItem('taskflow_cart_list_id', list.id);
+      .upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
+    currentCartList = result.data;
+    localStorage.setItem('taskflow_cart_list_id', result.data.id);
     await loadCartItems();
     renderCartActive();
-    toast('✅ Вы подключились к корзине ' + list.name);
+    toast('✅ Вы подключились к корзине ' + result.data.name);
   } catch(e) {
-    toast('❌ Ошибка: ' + (e.message || e));
+    toast('❌ Ошибка: ' + e.message);
   }
 }
 
 async function leaveCartList() {
-  if (!currentCartList) return;
-  if (!confirm('Выйти из корзины "' + currentCartList.name + '"?')) return;
-  if (supabase) {
-    await supabase.from('shopping_list_members')
-      .delete().eq('list_id', currentCartList.id).eq('user_id', userId);
+  try {
+    if (!currentCartList) return;
+    if (!confirm('Выйти из корзины "' + currentCartList.name + '"?')) return;
+    if (supabase) {
+      await supabase.from('shopping_list_members')
+        .delete().eq('list_id', currentCartList.id).eq('user_id', userId);
+    }
+    currentCartList = null;
+    cartItems = [];
+    localStorage.removeItem('taskflow_cart_list_id');
+    renderCartJoin();
+    toast('Вы вышли из корзины');
+  } catch(e) {
+    toast('❌ Ошибка: ' + e.message);
   }
-  currentCartList = null;
-  cartItems = [];
-  localStorage.removeItem('taskflow_cart_list_id');
-  renderCartJoin();
-  toast('Вы вышли из корзины');
 }
 
 async function addCartItem() {
-  var nameInput = document.getElementById('cartItemName');
-  var qtyInput = document.getElementById('cartItemQty');
-  var unitInput = document.getElementById('cartItemUnit');
-  var name = nameInput.value.trim();
-  if (!name || !currentCartList) return;
-  var item = {
-    list_id: currentCartList.id,
-    name: name,
-    quantity: qtyInput.value || '1',
-    unit: unitInput.value || 'шт',
-    checked: false,
-    added_by: userId
-  };
-  if (supabase) {
-    try {
-      var { data, error } = await supabase.from('shopping_items').insert(item).select().single();
-      if (error) throw error;
-      cartItems.push(data);
-    } catch(e) {
-      toast('❌ Ошибка добавления');
-      return;
+  try {
+    var nameInput = document.getElementById('cartItemName');
+    var qtyInput = document.getElementById('cartItemQty');
+    var unitInput = document.getElementById('cartItemUnit');
+    var name = nameInput.value.trim();
+    if (!name || !currentCartList) return;
+    var item = {
+      list_id: currentCartList.id,
+      name: name,
+      quantity: qtyInput.value || '1',
+      unit: unitInput.value || 'шт',
+      checked: false,
+      added_by: userId
+    };
+    if (supabase) {
+      var result = await supabase.from('shopping_items').insert(item).select().single();
+      if (result.error) { toast('❌ Ошибка добавления'); return; }
+      cartItems.push(result.data);
+    } else {
+      item.id = 'local_' + Date.now();
+      cartItems.push(item);
     }
-  } else {
-    item.id = 'local_' + Date.now();
-    cartItems.push(item);
+    nameInput.value = '';
+    qtyInput.value = '1';
+    renderCartItems();
+  } catch(e) {
+    toast('❌ Ошибка: ' + e.message);
   }
-  nameInput.value = '';
-  qtyInput.value = '1';
-  renderCartItems();
 }
 
 async function toggleCartItem(id) {
-  var item = null;
-  for (var i = 0; i < cartItems.length; i++) {
-    if (cartItems[i].id === id) { item = cartItems[i]; break; }
+  try {
+    var item = null;
+    for (var i = 0; i < cartItems.length; i++) {
+      if (cartItems[i].id === id) { item = cartItems[i]; break; }
+    }
+    if (!item) return;
+    item.checked = !item.checked;
+    if (supabase) {
+      await supabase.from('shopping_items').update({ checked: item.checked }).eq('id', id);
+    }
+    renderCartItems();
+  } catch(e) {
+    toast('❌ Ошибка');
   }
-  if (!item) return;
-  item.checked = !item.checked;
-  if (supabase) {
-    await supabase.from('shopping_items').update({ checked: item.checked }).eq('id', id);
-  }
-  renderCartItems();
 }
 
 async function deleteCartItem(id) {
-  cartItems = cartItems.filter(function(i) { return i.id !== id; });
-  if (supabase) {
-    await supabase.from('shopping_items').delete().eq('id', id);
+  try {
+    cartItems = cartItems.filter(function(i) { return i.id !== id; });
+    if (supabase) {
+      await supabase.from('shopping_items').delete().eq('id', id);
+    }
+    renderCartItems();
+  } catch(e) {
+    toast('❌ Ошибка');
   }
-  renderCartItems();
 }
 
 async function clearCheckedItems() {
-  if (!confirm('Удалить отмеченные продукты?')) return;
-  var checkedIds = cartItems.filter(function(i) { return i.checked; }).map(function(i) { return i.id; });
-  cartItems = cartItems.filter(function(i) { return !i.checked; });
-  if (supabase && checkedIds.length > 0) {
-    await supabase.from('shopping_items').delete().in('id', checkedIds);
+  try {
+    if (!confirm('Удалить отмеченные продукты?')) return;
+    var checkedIds = cartItems.filter(function(i) { return i.checked; }).map(function(i) { return i.id; });
+    cartItems = cartItems.filter(function(i) { return !i.checked; });
+    if (supabase && checkedIds.length > 0) {
+      await supabase.from('shopping_items').delete().in('id', checkedIds);
+    }
+    renderCartItems();
+    toast('Отмеченные удалены');
+  } catch(e) {
+    toast('❌ Ошибка');
   }
-  renderCartItems();
-  toast('Отмеченные удалены');
 }
 
 function renderCartNoCloud() {
   document.getElementById('cartContent').innerHTML = 
-    '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не настроен</div><div style="font-size:12px;margin-top:8px">Проверьте URL и ключ в коде</div></div>';
+    '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не подключён</div>' +
+    '<div style="font-size:12px;margin-top:8px;color:var(--text2)">Проверьте интернет и настройки</div>' +
+    '<div style="margin-top:16px;font-size:11px;color:var(--text2)">URL: ' + SUPABASE_URL.substring(0, 30) + '...</div>' +
+    '<div style="font-size:11px;color:var(--text2)">Ключ: ' + SUPABASE_KEY.substring(0, 20) + '...</div>' +
+    '<div style="font-size:11px;color:var(--text2)">window.supabase: ' + (typeof window.supabase) + '</div>' +
+    '<div style="font-size:11px;color:var(--text2)">supabase объект: ' + (supabase ? 'OK' : 'null') + '</div></div>';
 }
 
 function renderCartJoin() {
@@ -740,67 +778,76 @@ function renderCartJoin() {
     '<div style="font-size:64px;margin-bottom:16px">🛒</div>' +
     '<div style="font-size:18px;font-weight:700;margin-bottom:8px">Продуктовая корзина</div>' +
     '<div style="color:var(--text2);margin-bottom:24px;font-size:14px">Общий список покупок для семьи</div>' +
-    '<input type="text" id="newCartName" placeholder="Название (например: Семья)" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px">' +
-    '<button class="btn-cart" onclick="createCartList(document.getElementById(\'newCartName\').value)" style="width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:16px">Создать корзину</button>' +
+    '<input type="text" id="newCartName" placeholder="Название (например: Семья)" class="cart-input">' +
+    '<button class="cart-btn cart-btn-primary" onclick="createCartList(document.getElementById(\'newCartName\').value)">Создать корзину</button>' +
     '<div style="color:var(--text2);margin:16px 0">— или —</div>' +
-    '<input type="text" id="joinCartCode" placeholder="Код подключения (6 символов)" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px;text-transform:uppercase;letter-spacing:3px;text-align:center">' +
-    '<button class="btn-secondary" onclick="joinCartList(document.getElementById(\'joinCartCode\').value)" style="width:100%;padding:14px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer">Подключиться по коду</button>' +
+    '<input type="text" id="joinCartCode" placeholder="Код подключения (6 символов)" class="cart-input" style="text-transform:uppercase;letter-spacing:3px;text-align:center">' +
+    '<button class="cart-btn cart-btn-secondary" onclick="joinCartList(document.getElementById(\'joinCartCode\').value)">Подключиться по коду</button>' +
     '</div>';
 }
 
 function renderCartActive() {
-  if (!currentCartList) { renderCartJoin(); return; }
-  var html = '<div class="cart-header-info">' +
-    '<div class="cart-icon">🏠</div>' +
-    '<div class="cart-info-block">' +
-    '<div class="cart-list-name">' + esc(currentCartList.name) + '</div>' +
-    '<div class="cart-code">Код: ' + currentCartList.code + '</div>' +
-    '</div>' +
-    '<button onclick="copyCartCode()">📋</button>' +
-    '</div>';
-  html += '<div class="cart-add">' +
-    '<input type="text" id="cartItemName" placeholder="Название продукта...">' +
-    '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none">' +
-    '<select id="cartItemUnit">';
-  for (var i = 0; i < UNITS.length; i++) {
-    html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
+  try {
+    if (!currentCartList) { renderCartJoin(); return; }
+    var html = '<div class="cart-header-info">' +
+      '<div class="cart-icon">🏠</div>' +
+      '<div class="cart-info-block">' +
+      '<div class="cart-list-name">' + esc(currentCartList.name) + '</div>' +
+      '<div class="cart-code">Код: ' + currentCartList.code + '</div>' +
+      '</div>' +
+      '<button onclick="copyCartCode()">📋</button>' +
+      '</div>';
+    html += '<div class="cart-add">' +
+      '<input type="text" id="cartItemName" placeholder="Название продукта...">' +
+      '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none">' +
+      '<select id="cartItemUnit">';
+    for (var i = 0; i < UNITS.length; i++) {
+      html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
+    }
+    html += '</select>' +
+      '<button onclick="addCartItem()">+</button>' +
+      '</div>';
+    html += '<div id="cartItemsList"></div>';
+    var checkedCount = cartItems.filter(function(i) { return i.checked; }).length;
+    if (checkedCount > 0) {
+      html += '<button class="btn-secondary" onclick="clearCheckedItems()" style="width:100%;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px">🗑 Удалить отмеченные (' + checkedCount + ')</button>';
+    }
+    document.getElementById('cartContent').innerHTML = html;
+    renderCartItems();
+  } catch(e) {
+    console.error('Render cart error:', e);
+    document.getElementById('cartContent').innerHTML = '<div class="empty-state">Ошибка отображения</div>';
   }
-  html += '</select>' +
-    '<button onclick="addCartItem()">+</button>' +
-    '</div>';
-  html += '<div id="cartItemsList"></div>';
-  var checkedCount = cartItems.filter(function(i) { return i.checked; }).length;
-  if (checkedCount > 0) {
-    html += '<button class="btn-secondary" onclick="clearCheckedItems()" style="width:100%;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px">🗑 Удалить отмеченные (' + checkedCount + ')</button>';
-  }
-  document.getElementById('cartContent').innerHTML = html;
-  renderCartItems();
 }
 
 function renderCartItems() {
-  var container = document.getElementById('cartItemsList');
-  if (!container) return;
-  if (cartItems.length === 0) {
-    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
-    return;
+  try {
+    var container = document.getElementById('cartItemsList');
+    if (!container) return;
+    if (cartItems.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
+      return;
+    }
+    var sorted = cartItems.slice().sort(function(a, b) {
+      if (a.checked !== b.checked) return a.checked ? 1 : -1;
+      return 0;
+    });
+    var html = '';
+    for (var i = 0; i < sorted.length; i++) {
+      var item = sorted[i];
+      html += '<div class="cart-item ' + (item.checked ? 'checked' : '') + '">' +
+        '<div class="cart-check ' + (item.checked ? 'checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
+        '<div class="cart-info">' +
+        '<div class="cart-name">' + esc(item.name) + '</div>' +
+        '<div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div>' +
+        '</div>' +
+        '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button>' +
+        '</div>';
+    }
+    container.innerHTML = html;
+  } catch(e) {
+    console.error('Render items error:', e);
   }
-  var sorted = cartItems.slice().sort(function(a, b) {
-    if (a.checked !== b.checked) return a.checked ? 1 : -1;
-    return 0;
-  });
-  var html = '';
-  for (var i = 0; i < sorted.length; i++) {
-    var item = sorted[i];
-    html += '<div class="cart-item ' + (item.checked ? 'checked' : '') + '">' +
-      '<div class="cart-check ' + (item.checked ? 'checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
-      '<div class="cart-info">' +
-      '<div class="cart-name">' + esc(item.name) + '</div>' +
-      '<div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div>' +
-      '</div>' +
-      '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button>' +
-      '</div>';
-  }
-  container.innerHTML = html;
 }
 
 function copyCartCode() {
@@ -1519,7 +1566,10 @@ try {
       if (currentCartList) loadCartItems().then(renderCartItems);
     }, 10000);
   }
-} catch(e) { showError('Критическая ошибка: ' + e.message); }
+} catch(e) { 
+  showError('Критическая ошибка: ' + e.message);
+  console.error(e);
+}
 </script>
 </body>
 </html>
