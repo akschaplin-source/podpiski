@@ -40,7 +40,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
           npx cap init "TaskManager" "com.taskmanager.app" --web-dir=www
           npx cap add android
           npx cap sync android
@@ -51,7 +51,7 @@ jobs:
 
           configurations.all {
               resolutionStrategy.eachDependency { DependencyResolveDetails details ->
-                  if (details.requested.group == 'org.jetbrains.kotlin' && 
+                  if (details.requested.group == 'org.jetbrains.kotlin' &&
                       details.requested.name.startsWith('kotlin-stdlib')) {
                       details.useVersion '1.8.22'
                       details.because 'Fix duplicate kotlin stdlib classes'
