@@ -740,18 +740,20 @@ async function createCartList(name) {
   try {
     if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
+    
     var result = await supabase.from('shopping_lists')
       .insert({ name: name, invite_code: code })
       .select()
       .single();
+    
     if (result.error) {
-      toast('❌ Ошибка: ' + (result.error.message || JSON.stringify(result.error)));
+      toast('❌ ' + (result.error.message || 'Ошибка'));
       return;
     }
+    
     await supabase.from('shopping_list_members')
-      .insert({ list_id: result.data.id, user_id: userId, role: 'owner' })
-      .select()
-      .single();
+      .insert({ list_id: result.data.id, user_id: userId, role: 'owner' });
+    
     currentCartList = result.data;
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     cartItems = [];
@@ -760,6 +762,39 @@ async function createCartList(name) {
   } catch(e) {
     toast('❌ Ошибка: ' + e.message);
   }
+}
+
+async function joinCartList(code) {
+  try {
+    if (!code) { toast('Введите код'); return; }
+    var upperCode = code.toUpperCase().trim();
+    
+    var result = await supabase.from('shopping_lists')
+      .select('*')
+      .eq('invite_code', upperCode)
+      .single();
+    
+    if (result.error || !result.data) { 
+      toast('❌ Корзина не найдена'); 
+      return; 
+    }
+    
+    await supabase.from('shopping_list_members')
+      .upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
+    
+    currentCartList = result.data;
+    localStorage.setItem('taskflow_cart_list_id', result.data.id);
+    await loadCartItems();
+    renderCartActive();
+    toast('✅ Вы подключились к корзине ' + result.data.name);
+  } catch(e) {
+    toast('❌ Ошибка: ' + e.message);
+  }
+}
+
+function getCartCode(list) {
+  return list.invite_code || '';
+}
 }
 
 async function joinCartList(code) {
