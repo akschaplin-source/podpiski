@@ -35,12 +35,19 @@ jobs:
             "build-tools;34.0.0" \
             "build-tools;35.0.0"
 
+      - name: Download Supabase JS locally
+        run: |
+          mkdir -p www/lib
+          curl -L "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js" -o www/lib/supabase.js
+          echo "=== Supabase JS downloaded ==="
+          ls -la www/lib/
+          wc -l www/lib/supabase.js
+
       - name: Create Capacitor project
         run: |
-          mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @supabase/supabase-js
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
           npx cap init "TaskManager" "com.taskmanager.app" --web-dir=www
           npx cap add android
           npx cap sync android
