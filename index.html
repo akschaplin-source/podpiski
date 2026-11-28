@@ -43,7 +43,6 @@ html, body {
   transition: background 0.3s, color 0.3s;
 }
 
-/* Swipe container */
 .app {
   display: flex;
   width: 200vw;
@@ -62,7 +61,6 @@ html, body {
   flex-direction: column;
 }
 
-/* ===== LEFT PANEL ===== */
 .left-header {
   padding: 20px 20px 16px;
   background: var(--bg2);
@@ -214,7 +212,6 @@ html, body {
 .cat-action:active { background: var(--border); }
 .cat-action.delete { color: var(--danger); }
 
-/* ===== RIGHT PANEL ===== */
 .right-header {
   padding: 20px 20px 16px;
   background: var(--bg2);
@@ -370,7 +367,6 @@ html, body {
   font-weight: 500;
 }
 
-/* FAB */
 .fab {
   position: fixed;
   bottom: 24px;
@@ -393,7 +389,6 @@ html, body {
 
 .fab:active { transform: scale(0.9); }
 
-/* ===== MODALS ===== */
 .modal {
   display: none;
   position: fixed;
@@ -519,9 +514,30 @@ html, body {
   border: 2px solid transparent;
   font-weight: 500;
   transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tag-option.selected { border-color: var(--text); transform: scale(1.05); }
+
+.tag-delete {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.2);
+  color: inherit;
+  cursor: pointer;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tag-option:hover .tag-delete { opacity: 1; }
 
 .modal-actions {
   display: flex;
@@ -550,7 +566,6 @@ html, body {
 .btn-secondary { background: var(--bg3); color: var(--text); }
 .btn-danger { background: rgba(248,81,73,0.15); color: var(--danger); }
 
-/* Detail modal */
 .detail-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
 .detail-desc { font-size: 14px; line-height: 1.6; color: var(--text2); margin-bottom: 20px; }
 
@@ -565,7 +580,6 @@ html, body {
 
 .detail-label { color: var(--text2); font-size: 13px; }
 
-/* Comments */
 .comments-section { margin-top: 20px; }
 
 .comment {
@@ -613,7 +627,6 @@ html, body {
   cursor: pointer;
 }
 
-/* Calendar */
 .calendar-header {
   display: flex;
   justify-content: space-between;
@@ -686,7 +699,6 @@ html, body {
   overflow-y: auto;
 }
 
-/* Settings */
 .setting-row {
   display: flex;
   justify-content: space-between;
@@ -724,7 +736,6 @@ html, body {
 
 .toggle.on::after { transform: translateX(20px); }
 
-/* Empty state */
 .empty-state {
   text-align: center;
   padding: 60px 20px;
@@ -733,12 +744,10 @@ html, body {
 
 .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
 
-/* Scrollbar */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
-/* Toast */
 .toast {
   position: fixed;
   top: 20px;
@@ -758,15 +767,76 @@ html, body {
 
 .toast.show { opacity: 1; }
 
-/* Drag reorder */
-.category-item.dragging { opacity: 0.5; }
-.category-item.drag-over { border-color: var(--accent); }
+.tag-manager-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+
+.tag-manager-item .tag-color {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.tag-manager-item .tag-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tag-manager-item button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: var(--bg3);
+  color: var(--text2);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tag-manager-item button.delete {
+  color: var(--danger);
+}
+
+.add-tag-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.add-tag-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text);
+  outline: none;
+  font-size: 14px;
+}
+
+.add-tag-row button {
+  background: var(--accent);
+  border: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
 </style>
 </head>
 <body>
 
 <div class="app" id="app">
-  <!-- LEFT PANEL -->
   <div class="panel" id="leftPanel">
     <div class="left-header">
       <div class="left-header-top">
@@ -784,7 +854,9 @@ html, body {
       </div>
       <div class="category-list" id="categoryList"></div>
 
-      <div class="section-title"><span>Быстрые фильтры</span></div>
+      <div class="section-title">
+        <span>Быстрые фильтры</span>
+      </div>
       <div class="category-list">
         <div class="category-item" data-filter="all" onclick="setFilter('all')">
           <div class="category-color" style="background: var(--text2)"></div>
@@ -810,7 +882,6 @@ html, body {
     </div>
   </div>
 
-  <!-- RIGHT PANEL -->
   <div class="panel" id="rightPanel">
     <div class="right-header">
       <div class="right-header-top">
@@ -994,9 +1065,35 @@ html, body {
       <div class="setting-row">
         <div>
           <div class="setting-label">Push-уведомления</div>
-          <div class="setting-desc">Напоминания о задачах</div>
+          <div class="setting-desc" id="notifDesc">Напоминания о задачах</div>
         </div>
         <div class="toggle" id="notifToggle" onclick="toggleNotif()"></div>
+      </div>
+      <div class="setting-row" style="border:none; cursor:pointer;" onclick="openTagManager()">
+        <div>
+          <div class="setting-label">Управление метками</div>
+          <div class="setting-desc">Создавать и удалять метки</div>
+        </div>
+        <span style="color:var(--text2)">→</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tag Manager Modal -->
+<div class="modal" id="tagManagerModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Метки</div>
+      <button class="modal-close" onclick="closeModal('tagManagerModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="tagManagerList"></div>
+      <div class="add-tag-row">
+        <input type="text" placeholder="Название метки..." id="newTagName">
+        <div class="color-picker-row" id="tagColorPicker" style="flex-shrink:0"></div>
+        <button onclick="addTag()">+</button>
       </div>
     </div>
   </div>
@@ -1005,8 +1102,7 @@ html, body {
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== STATE =====
-const STORAGE_KEY = 'taskflow_v1';
+const STORAGE_KEY = 'taskflow_v2';
 let state = loadState();
 let currentFilter = 'all';
 let currentCategoryId = null;
@@ -1014,16 +1110,16 @@ let editingTaskId = null;
 let editingCatId = null;
 let selectedTags = [];
 let selectedColor = '#58a6ff';
+let selectedTagColor = '#58a6ff';
 let calDate = new Date();
-let calSelectedDay = null;
 
-const TAGS = [
-  { id:'design', name:'Design', color:'#58a6ff' },
-  { id:'dev', name:'Dev', color:'#3fb950' },
-  { id:'urgent', name:'Urgent', color:'#f85149' },
-  { id:'review', name:'Review', color:'#d29922' },
-  { id:'idea', name:'Idea', color:'#bc8cff' },
-  { id:'bug', name:'Bug', color:'#ff7b72' }
+const DEFAULT_TAGS = [
+  { id: 'design', name: 'Design', color: '#58a6ff' },
+  { id: 'dev', name: 'Dev', color: '#3fb950' },
+  { id: 'urgent', name: 'Urgent', color: '#f85149' },
+  { id: 'review', name: 'Review', color: '#d29922' },
+  { id: 'idea', name: 'Idea', color: '#bc8cff' },
+  { id: 'bug', name: 'Bug', color: '#ff7b72' }
 ];
 
 const COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f778ba','#79c0ff','#56d364','#e3b341'];
@@ -1031,7 +1127,11 @@ const COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f7
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s) return s;
+    if (s) {
+      if (!s.tags) s.tags = [...DEFAULT_TAGS];
+      if (!s.settings) s.settings = { theme: 'dark', sound: true, notif: false };
+      return s;
+    }
   } catch(e) {}
   return {
     tasks: [],
@@ -1040,6 +1140,7 @@ function loadState() {
       { id: 2, name: 'Личное', color: '#3fb950' },
       { id: 3, name: 'Учёба', color: '#d29922' }
     ],
+    tags: [...DEFAULT_TAGS],
     settings: { theme: 'dark', sound: true, notif: false }
   };
 }
@@ -1048,10 +1149,18 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-// ===== SWIPE =====
+function getAllTags() {
+  return state.tags || DEFAULT_TAGS;
+}
+
+function getTag(id) {
+  return getAllTags().find(t => t.id === id);
+}
+
+// Swipe
 const app = document.getElementById('app');
 let swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
-let currentPanel = 1; // 0 = left, 1 = right
+let currentPanel = 1;
 
 app.addEventListener('touchstart', e => {
   if (e.target.closest('.modal, .modal-sheet, input, textarea, select')) return;
@@ -1089,7 +1198,7 @@ function updateSubtitle() {
     currentPanel === 0 ? 'Свайп вправо → задачи' : 'Свайп влево → категории';
 }
 
-// ===== RENDER =====
+// Render
 function render() {
   renderCategories();
   renderTasks();
@@ -1122,12 +1231,8 @@ function renderCategories() {
   }).join('');
 }
 
-// Category drag reorder
 let catDragIdx = null, catDragStartY = 0;
-function catTouchStart(e, idx) {
-  catDragIdx = idx;
-  catDragStartY = e.touches[0].clientY;
-}
+function catTouchStart(e, idx) { catDragIdx = idx; catDragStartY = e.touches[0].clientY; }
 function catTouchMove(e, idx) {
   if (catDragIdx === null) return;
   const y = e.touches[0].clientY;
@@ -1185,7 +1290,7 @@ function renderTasks() {
 
   list.innerHTML = filtered.map(task => {
     const cat = state.categories.find(c => c.id === task.categoryId);
-    const overdue = !task.completed && task.due && new Date(task.due) < new Date();
+    const overdue = !task.completed && task.due && new Date(t.due) < new Date();
     return `
       <div class="task-card" style="border-left-color:${cat?.color || 'var(--accent)'}" onclick="openDetail(${task.id})">
         <div class="task-top">
@@ -1199,8 +1304,8 @@ function renderTasks() {
         ${task.tags && task.tags.length ? `
           <div class="task-tags">
             ${task.tags.map(tid => {
-              const t = TAGS.find(x => x.id === tid);
-              return t ? `<span class="task-tag" style="background:${t.color}22; color:${t.color}">${t.name}</span>` : '';
+              const t = getTag(tid);
+              return t ? `<span class="task-tag" style="background:${t.color}22; color:${t.color}">${esc(t.name)}</span>` : '';
             }).join('')}
           </div>
         ` : ''}
@@ -1217,7 +1322,7 @@ function updateCounts() {
   document.getElementById('countOverdue').textContent = state.tasks.filter(t => !t.completed && t.due && new Date(t.due) < now).length;
 }
 
-// ===== FILTERS =====
+// Filters
 function setFilter(f) {
   currentFilter = f;
   currentCategoryId = null;
@@ -1246,7 +1351,7 @@ function filterByCategory(id) {
   }
 }
 
-// ===== TASKS =====
+// Tasks
 function openTaskModal() {
   editingTaskId = null;
   document.getElementById('taskModalTitle').textContent = 'Новая задача';
@@ -1262,14 +1367,15 @@ function openTaskModal() {
 
 function populateCategorySelect() {
   const sel = document.getElementById('fCategory');
-  sel.innerHTML = state.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
 
 function renderTagsSelector() {
-  document.getElementById('tagsSelector').innerHTML = TAGS.map(t => 
+  const tags = getAllTags();
+  document.getElementById('tagsSelector').innerHTML = tags.map(t => 
     `<div class="tag-option ${selectedTags.includes(t.id) ? 'selected' : ''}" 
           style="background:${t.color}22; color:${t.color}"
-          onclick="toggleTag('${t.id}')">${t.name}</div>`
+          onclick="toggleTag('${t.id}')">${esc(t.name)}</div>`
   ).join('');
 }
 
@@ -1331,8 +1437,8 @@ function openDetail(id) {
   document.getElementById('dDue').textContent = t.due ? formatDateTime(t.due) : 'Не установлен';
   document.getElementById('dCreated').textContent = formatDateTime(t.createdAt);
   document.getElementById('dTags').innerHTML = (t.tags || []).map(tid => {
-    const tag = TAGS.find(x => x.id === tid);
-    return tag ? `<span class="task-tag" style="background:${tag.color}22; color:${tag.color}">${tag.name}</span>` : '';
+    const tag = getTag(tid);
+    return tag ? `<span class="task-tag" style="background:${tag.color}22; color:${tag.color}">${esc(tag.name)}</span>` : '';
   }).join('') || '<span style="color:var(--text2);font-size:13px">Нет меток</span>';
   renderComments(t);
   openModal('detailModal');
@@ -1393,7 +1499,7 @@ function deleteTask() {
   toast('Задача удалена');
 }
 
-// ===== CATEGORIES =====
+// Categories
 function openCategoryModal() {
   editingCatId = null;
   document.getElementById('catModalTitle').textContent = 'Новая категория';
@@ -1444,7 +1550,7 @@ function saveCategory() {
 }
 
 function deleteCategory(id) {
-  if (!confirm('Удалить категорию? Задачи останутся без категории.')) return;
+  if (!confirm('Удалить категорию?')) return;
   state.categories = state.categories.filter(c => c.id !== id);
   state.tasks.forEach(t => { if (t.categoryId === id) t.categoryId = null; });
   if (currentCategoryId === id) { currentFilter = 'all'; currentCategoryId = null; }
@@ -1453,7 +1559,7 @@ function deleteCategory(id) {
   toast('Категория удалена');
 }
 
-// ===== CALENDAR =====
+// Calendar
 function openCalendar() {
   calDate = new Date();
   renderCalendar();
@@ -1488,7 +1594,6 @@ function changeMonth(d) {
 }
 
 function selectCalDay(dateStr) {
-  calSelectedDay = dateStr;
   const dayTasks = state.tasks.filter(t => t.due && t.due.startsWith(dateStr));
   const container = document.getElementById('calDayTasks');
   if (!dayTasks.length) {
@@ -1505,7 +1610,7 @@ function selectCalDay(dateStr) {
     }).join('');
 }
 
-// ===== SETTINGS =====
+// Settings
 function openSettings() { openModal('settingsModal'); }
 
 function applySettings() {
@@ -1513,6 +1618,18 @@ function applySettings() {
   document.getElementById('themeToggle').classList.toggle('on', state.settings.theme === 'dark');
   document.getElementById('soundToggle').classList.toggle('on', state.settings.sound);
   document.getElementById('notifToggle').classList.toggle('on', state.settings.notif);
+  
+  const notifDesc = document.getElementById('notifDesc');
+  if (!('Notification' in window)) {
+    notifDesc.textContent = 'Браузер не поддерживает уведомления';
+  } else if (Notification.permission === 'denied') {
+    notifDesc.textContent = 'Уведомления заблокированы в настройках браузера';
+  } else if (Notification.permission === 'granted') {
+    notifDesc.textContent = 'Уведомления включены';
+  } else {
+    notifDesc.textContent = 'Нажмите для включения';
+  }
+  
   document.querySelector('meta[name="theme-color"]').content = state.settings.theme === 'dark' ? '#0d1117' : '#f6f8fa';
 }
 
@@ -1530,30 +1647,111 @@ function toggleSound() {
 }
 
 function toggleNotif() {
-  if (!state.settings.notif) {
-    if (!('Notification' in window)) { toast('Уведомления не поддерживаются'); return; }
-    Notification.requestPermission().then(p => {
-      if (p === 'granted') {
-        state.settings.notif = true;
-        saveState();
-        applySettings();
-        scheduleNotif();
-        toast('Уведомления включены');
-      } else toast('Разрешение отклонено');
-    });
-  } else {
+  if (state.settings.notif) {
     state.settings.notif = false;
     saveState();
     applySettings();
+    toast('Уведомления выключены');
+    return;
   }
+  
+  if (!('Notification' in window)) {
+    toast('Браузер не поддерживает уведомления');
+    return;
+  }
+  
+  if (Notification.permission === 'denied') {
+    toast('Разрешите уведомления в настройках браузера');
+    return;
+  }
+  
+  if (Notification.permission === 'granted') {
+    state.settings.notif = true;
+    saveState();
+    applySettings();
+    scheduleNotif();
+    toast('Уведомления включены');
+    return;
+  }
+  
+  Notification.requestPermission().then(p => {
+    if (p === 'granted') {
+      state.settings.notif = true;
+      saveState();
+      applySettings();
+      scheduleNotif();
+      toast('Уведомления включены');
+    } else {
+      toast('Разрешение отклонено');
+    }
+  }).catch(err => {
+    toast('Ошибка: ' + err.message);
+  });
 }
 
-// ===== NOTIFICATIONS =====
+// Tag Manager
+function openTagManager() {
+  closeModal('settingsModal');
+  selectedTagColor = '#58a6ff';
+  renderTagManager();
+  setTimeout(() => openModal('tagManagerModal'), 300);
+}
+
+function renderTagManager() {
+  const tags = getAllTags();
+  document.getElementById('tagManagerList').innerHTML = tags.map(t => `
+    <div class="tag-manager-item">
+      <div class="tag-color" style="background:${t.color}"></div>
+      <div class="tag-name">${esc(t.name)}</div>
+      <button class="delete" onclick="deleteTag('${t.id}')">✕</button>
+    </div>
+  `).join('');
+  
+  document.getElementById('tagColorPicker').innerHTML = COLORS.map(c => 
+    `<div class="color-option ${c === selectedTagColor ? 'selected' : ''}" 
+          style="background:${c}; width:28px; height:28px"
+          onclick="selectTagColor('${c}')"></div>`
+  ).join('');
+}
+
+function selectTagColor(c) {
+  selectedTagColor = c;
+  renderTagManager();
+}
+
+function addTag() {
+  const name = document.getElementById('newTagName').value.trim();
+  if (!name) { toast('Введите название'); return; }
+  
+  const id = 'tag_' + Date.now();
+  state.tags.push({ id, name, color: selectedTagColor });
+  saveState();
+  document.getElementById('newTagName').value = '';
+  renderTagManager();
+  toast('Метка создана');
+}
+
+function deleteTag(id) {
+  if (!confirm('Удалить метку? Она будет удалена из всех задач.')) return;
+  state.tags = state.tags.filter(t => t.id !== id);
+  state.tasks.forEach(t => {
+    if (t.tags) t.tags = t.tags.filter(tid => tid !== id);
+  });
+  saveState();
+  renderTagManager();
+  renderTasks();
+  toast('Метка удалена');
+}
+
+// Notifications
 let notifTimers = [];
 function scheduleNotif() {
   notifTimers.forEach(t => clearTimeout(t));
   notifTimers = [];
-  if (!state.settings.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!state.settings.notif) return;
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  
   const now = Date.now();
   state.tasks.forEach(t => {
     if (t.completed || t.notified || !t.due) return;
@@ -1568,6 +1766,7 @@ function scheduleNotif() {
 
 function sendNotif(t) {
   if (!state.settings.notif) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const cat = state.categories.find(c => c.id === t.categoryId);
   new Notification(`⏰ Срок: ${t.title}`, {
     body: cat ? `${cat.name} · ${priorityLabel(t.priority)}` : priorityLabel(t.priority),
@@ -1594,7 +1793,7 @@ function playSound() {
   } catch(e) {}
 }
 
-// ===== MODALS =====
+// Modals
 function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
@@ -1602,7 +1801,7 @@ document.querySelectorAll('.modal').forEach(m => {
   m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
 });
 
-// ===== UTILS =====
+// Utils
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function priorityLabel(p) { return { high: 'Высокий', medium: 'Средний', low: 'Низкий' }[p] || p; }
 function formatDate(s) {
