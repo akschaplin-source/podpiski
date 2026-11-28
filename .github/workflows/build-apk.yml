@@ -40,7 +40,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @supabase/supabase-js
           npx cap init "TaskManager" "com.taskmanager.app" --web-dir=www
           npx cap add android
           npx cap sync android
