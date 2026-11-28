@@ -468,11 +468,6 @@ var supabase = {
                 } catch(e) { return { data: null, error: { message: e.message } }; }
               }
             };
-          },
-          order: function(col, opts) {
-            return {
-              // Заглушка для совместимости
-            };
           }
         };
       },
@@ -580,8 +575,6 @@ var supabase = {
 };
 
 console.log('✅ Supabase REST client создан');
-console.log('URL:', SUPABASE_URL);
-console.log('Ключ:', SUPABASE_KEY.substring(0, 20) + '...');
 
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
@@ -702,6 +695,10 @@ function generateCartCode() {
   return code;
 }
 
+function getCartCode(list) {
+  return list.invite_code || list.code || '';
+}
+
 async function loadCartList() {
   try {
     var savedCartId = localStorage.getItem('taskflow_cart_list_id');
@@ -744,7 +741,7 @@ async function createCartList(name) {
     if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
     var result = await supabase.from('shopping_lists')
-      .insert({ name: name, code: code })
+      .insert({ name: name, invite_code: code })
       .select()
       .single();
     if (result.error) {
@@ -770,7 +767,7 @@ async function joinCartList(code) {
     if (!code) { toast('Введите код'); return; }
     var result = await supabase.from('shopping_lists')
       .select('*')
-      .eq('code', code.toUpperCase().trim())
+      .eq('invite_code', code.toUpperCase().trim())
       .single();
     if (result.error || !result.data) { toast('❌ Корзина не найдена'); return; }
     await supabase.from('shopping_list_members')
@@ -870,9 +867,7 @@ async function clearCheckedItems() {
 function renderCartNoCloud() {
   document.getElementById('cartContent').innerHTML = 
     '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не подключён</div>' +
-    '<div style="font-size:12px;margin-top:8px;color:var(--text2)">Проверьте интернет</div>' +
-    '<div style="margin-top:16px;font-size:11px;color:var(--text2)">URL: ' + SUPABASE_URL.substring(0, 30) + '...</div>' +
-    '<div style="font-size:11px;color:var(--text2)">Ключ: ' + SUPABASE_KEY.substring(0, 20) + '...</div></div>';
+    '<div style="font-size:12px;margin-top:8px;color:var(--text2)">Проверьте интернет</div></div>';
 }
 
 function renderCartJoin() {
@@ -892,11 +887,12 @@ function renderCartJoin() {
 function renderCartActive() {
   try {
     if (!currentCartList) { renderCartJoin(); return; }
+    var cartCode = getCartCode(currentCartList);
     var html = '<div class="cart-header-info">' +
       '<div class="cart-icon">🏠</div>' +
       '<div class="cart-info-block">' +
       '<div class="cart-list-name">' + esc(currentCartList.name) + '</div>' +
-      '<div class="cart-code">Код: ' + currentCartList.code + '</div>' +
+      '<div class="cart-code">Код: ' + cartCode + '</div>' +
       '</div>' +
       '<button onclick="copyCartCode()">📋</button>' +
       '</div>';
@@ -955,10 +951,11 @@ function renderCartItems() {
 
 function copyCartCode() {
   if (currentCartList) {
-    navigator.clipboard.writeText(currentCartList.code).then(function() {
-      toast('Код скопирован: ' + currentCartList.code);
+    var code = getCartCode(currentCartList);
+    navigator.clipboard.writeText(code).then(function() {
+      toast('Код скопирован: ' + code);
     }).catch(function() {
-      toast('Код: ' + currentCartList.code);
+      toast('Код: ' + code);
     });
   }
 }
@@ -966,11 +963,12 @@ function copyCartCode() {
 function openCartSettings() {
   var content = document.getElementById('cartSettingsContent');
   if (currentCartList) {
+    var cartCode = getCartCode(currentCartList);
     content.innerHTML = '<div style="text-align:center;padding:20px 0">' +
       '<div style="font-size:48px;margin-bottom:12px">🛒</div>' +
       '<div style="font-size:18px;font-weight:700;margin-bottom:8px">' + currentCartList.name + '</div>' +
       '<div style="color:var(--text2);margin-bottom:20px">Код подключения</div>' +
-      '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + currentCartList.code + '</div>' +
+      '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + cartCode + '</div>' +
       '<button class="btn-secondary" onclick="copyCartCode();closeModal(\'cartSettingsModal\')" style="width:100%;margin-bottom:10px">📋 Скопировать код</button>' +
       '<button class="btn-danger" onclick="leaveCartList();closeModal(\'cartSettingsModal\')" style="width:100%">Выйти из корзины</button>' +
       '</div>';
@@ -1664,11 +1662,9 @@ try {
   render();
   scheduleNotif();
   loadCartList();
-  if (supabase) {
-    cartRefreshTimer = setInterval(function() {
-      if (currentCartList) loadCartItems().then(renderCartItems);
-    }, 10000);
-  }
+  cartRefreshTimer = setInterval(function() {
+    if (currentCartList) loadCartItems().then(renderCartItems);
+  }, 10000);
 } catch(e) { 
   showError('Критическая ошибка: ' + e.message);
   console.error(e);
