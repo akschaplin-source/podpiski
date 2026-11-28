@@ -1737,7 +1737,9 @@ function toggleSound() {
   if (state.settings.sound) playSound();
 }
 
+// ===== ИСПРАВЛЕННАЯ ФУНКЦИЯ =====
 function toggleNotif() {
+  // ВЫКЛЮЧЕНИЕ
   if (state.settings.notif) {
     state.settings.notif = false;
     saveState();
@@ -1747,23 +1749,50 @@ function toggleNotif() {
     return;
   }
 
+  // ВКЛЮЧЕНИЕ через нативный Capacitor плагин
   if (NativeNotifications) {
-    NativeNotifications.requestPermissions().then(function(status) {
-      if (status.display === 1) {
+    NativeNotifications.checkPermissions().then(function(status) {
+      // Capacitor возвращает СТРОКУ 'granted', а не число 1!
+      if (status.display === 'granted') {
         state.settings.notif = true;
         saveState();
         applySettings();
         scheduleNotif();
         toast('Push-уведомления включены');
       } else {
-        toast('Разрешите уведомления в настройках Android');
+        NativeNotifications.requestPermissions().then(function(newStatus) {
+          if (newStatus.display === 'granted') {
+            state.settings.notif = true;
+            saveState();
+            applySettings();
+            scheduleNotif();
+            toast('Push-уведомления включены');
+          } else {
+            toast('Разрешите уведомления в настройках Android');
+          }
+        }).catch(function(err) {
+          toast('Ошибка: ' + (err && err.message ? err.message : 'неизвестная'));
+        });
       }
-    }).catch(function(err) {
-      toast('Ошибка: ' + (err && err.message ? err.message : 'неизвестная'));
+    }).catch(function() {
+      NativeNotifications.requestPermissions().then(function(newStatus) {
+        if (newStatus.display === 'granted') {
+          state.settings.notif = true;
+          saveState();
+          applySettings();
+          scheduleNotif();
+          toast('Push-уведомления включены');
+        } else {
+          toast('Разрешите уведомления в настройках Android');
+        }
+      }).catch(function() {
+        toast('Ошибка при запросе разрешений');
+      });
     });
     return;
   }
 
+  // Fallback для браузера
   if ('Notification' in window) {
     if (Notification.permission === 'granted') {
       state.settings.notif = true;
