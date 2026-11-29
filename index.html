@@ -77,8 +77,9 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-header-info .cart-list-name{font-weight:700;font-size:14px}
 .cart-header-info .cart-code{font-size:11px;color:var(--text2)}
 .cart-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
-.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50}
+.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50;transition:opacity 0.3s,transform 0.3s}
 .fab:active{transform:scale(0.9)}
+.fab.hidden{opacity:0;pointer-events:none}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;align-items:flex-end;justify-content:center}
 .modal.active{display:flex}
 .modal-sheet{background:var(--bg2);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto}
@@ -195,8 +196,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <div class="search-box"><span>🔍</span><input type="text" placeholder="Поиск задач..." id="searchInput"></div>
     </div>
     <div class="content" id="taskList"></div>
-    <!-- FAB перемещён сюда (на панель задач) -->
-    <button class="fab" onclick="openTaskModal()">+</button>
     <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot active"></div><div class="nav-dot"></div></div>
   </div>
 
@@ -211,6 +210,9 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
     <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot active"></div></div>
   </div>
 </div>
+
+<!-- FAB теперь управляется через JS -->
+<button class="fab hidden" id="taskFab" onclick="openTaskModal()">+</button>
 
 <div class="modal" id="taskModal">
   <div class="modal-sheet">
@@ -307,12 +309,13 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div class="setting-row"><div><div class="setting-label">Резервная копия</div><div class="setting-desc">Сохранить/загрузить JSON файл</div></div></div>
+      <div class="setting-row"><div><div class="setting-label">Резервная копия</div><div class="setting-desc">Автосохранение + ручной экспорт</div></div></div>
       <div class="backup-btns">
         <button class="btn-primary" onclick="exportBackup()">📤 Экспорт</button>
         <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Импорт</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
       </div>
+      <div style="font-size:11px;color:var(--text2);margin-top:8px">Автосохранение: каждые 30 сек в localStorage</div>
       <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
@@ -352,7 +355,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
   </div>
 </div>
 
-<!-- Модальное окно для экспорта бэкапа -->
 <div class="modal" id="backupModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -361,7 +363,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('backupModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Скопируйте текст ниже и сохраните в надёжном месте (заметки, облако, email):</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Скопируйте текст ниже и сохраните в надёжном месте:</div>
       <textarea class="backup-textarea" id="backupText" readonly></textarea>
       <div class="modal-actions" style="padding:0;border:none">
         <button class="btn-primary" onclick="copyBackup()">📋 Скопировать</button>
@@ -508,6 +510,7 @@ var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
+var autoSaveTimer = null;
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -562,13 +565,45 @@ function saveLocalState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
 }
 
-// ===== BACKUP (исправлено для WebView) =====
+// ===== AUTO BACKUP =====
+function startAutoBackup() {
+  if (autoSaveTimer) clearInterval(autoSaveTimer);
+  autoSaveTimer = setInterval(function() {
+    saveLocalState();
+  }, 30000); // Каждые 30 секунд
+}
+
+// ===== BACKUP =====
 function exportBackup() {
   try {
     var data = JSON.stringify(state, null, 2);
+    
+    // Пробуем скачать файл
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'taskflow_backup_' + new Date().toISOString().split('T')[0] + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    // Если скачивание не сработало (WebView), показываем код
+    setTimeout(function() {
+      if (!confirm('Файл скачан? Если нет — нажмите Отмена для копирования кода')) {
+        document.getElementById('backupText').value = data;
+        openModal('backupModal');
+      }
+    }, 500);
+    
+    toast('✅ Бэкап сохранён');
+  } catch(e) {
+    // Fallback — показываем код
+    var data = JSON.stringify(state, null, 2);
     document.getElementById('backupText').value = data;
     openModal('backupModal');
-  } catch(e) { toast('❌ Ошибка: ' + e.message); }
+  }
 }
 
 function copyBackup() {
@@ -576,7 +611,6 @@ function copyBackup() {
   navigator.clipboard.writeText(text).then(function() {
     toast('✅ Скопировано в буфер обмена');
   }).catch(function() {
-    // Fallback для старых браузеров
     var ta = document.getElementById('backupText');
     ta.select();
     document.execCommand('copy');
@@ -659,6 +693,7 @@ async function loadCartItems() {
     });
     var newData = res.ok ? await res.json() : [];
     
+    // Сравниваем ДО обновления снимка
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
       if (changes.length > 0) {
@@ -666,20 +701,21 @@ async function loadCartItems() {
       }
     }
     
+    // Обновляем данные и снимок
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     
-    var container = document.getElementById('cartItemsList');
-    if (container) renderCartItems();
+    // Обновляем UI
+    renderCartItems();
   } catch(e) {
     console.error('Load items error:', e);
   }
 }
 
-// Retry загрузка с задержкой (для eventual consistency Supabase)
 async function loadCartItemsWithRetry(maxRetries) {
   for (var attempt = 0; attempt < maxRetries; attempt++) {
     await loadCartItems();
+    if (cartItems.length > 0 || attempt === maxRetries - 1) break;
     if (attempt < maxRetries - 1) {
       await new Promise(function(resolve) { setTimeout(resolve, 500); });
     }
@@ -816,7 +852,7 @@ async function addCartItem() {
     qtyInput.value = '1';
     toast('✅ Добавлено: ' + name);
     
-    // Ждём чтобы Supabase закоммитил данные, потом загружаем с retry
+    // Ждём и загружаем с retry
     await new Promise(function(resolve) { setTimeout(resolve, 700); });
     await loadCartItemsWithRetry(3);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
@@ -987,6 +1023,16 @@ function showError(msg) { var b = document.getElementById('errorBanner'); b.text
 function openModal(id) { var m = document.getElementById(id); if (m) m.classList.add('active'); }
 function closeModal(id) { var m = document.getElementById(id); if (m) m.classList.remove('active'); }
 
+// ===== FAB VISIBILITY =====
+function updateFabVisibility() {
+  var fab = document.getElementById('taskFab');
+  if (currentPanel === 1) {
+    fab.classList.remove('hidden');
+  } else {
+    fab.classList.add('hidden');
+  }
+}
+
 // ===== SWIPE =====
 var app = document.getElementById('app');
 app.addEventListener('touchstart', function(e) {
@@ -1015,6 +1061,7 @@ app.addEventListener('touchend', function() {
   }
   app.style.transform = 'translateX(' + (-currentPanel * window.innerWidth) + 'px)';
   updateSubtitle();
+  updateFabVisibility();
 });
 
 function updateSubtitle() {
@@ -1134,7 +1181,7 @@ function setFilter(f) {
   var titles = { all:'Все задачи', active:'Активные', finished:'Завершённые', overdue:'Просроченные' };
   document.getElementById('rightTitle').textContent = titles[f] || 'Задачи';
   renderTasks();
-  if (currentPanel !== 1) { currentPanel = 1; app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)'; }
+  if (currentPanel !== 1) { currentPanel = 1; app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)'; updateFabVisibility(); }
 }
 
 function filterByCategory(id) {
@@ -1145,7 +1192,7 @@ function filterByCategory(id) {
   document.getElementById('rightTitle').textContent = cat ? cat.name : 'Категория';
   document.querySelectorAll('.category-item[data-filter]').forEach(function(el) { el.classList.remove('active'); });
   renderTasks();
-  if (currentPanel !== 1) { currentPanel = 1; app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)'; }
+  if (currentPanel !== 1) { currentPanel = 1; app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)'; updateFabVisibility(); }
 }
 
 // ===== TASKS =====
@@ -1594,6 +1641,8 @@ try {
   render();
   scheduleNotif();
   loadCartList();
+  updateFabVisibility();
+  startAutoBackup();
   cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
