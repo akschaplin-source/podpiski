@@ -6,193 +6,158 @@
 <meta name="theme-color" content="#0d1117">
 <title>TaskFlow</title>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-:root {
-  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --border: #30363d;
-  --text: #c9d1d9; --text2: #8b949e; --accent: #58a6ff; --accent2: #3fb950;
-  --danger: #f85149; --shadow: rgba(0,0,0,0.4); --cart: #f778ba;
-}
-body.light {
-  --bg: #f6f8fa; --bg2: #ffffff; --bg3: #f0f2f5; --border: #d0d7de;
-  --text: #1f2328; --text2: #656d76; --accent: #0969da; --accent2: #1a7f37;
-  --danger: #cf222e; --shadow: rgba(0,0,0,0.08); --cart: #d63384;
-}
-html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
-
-.app { display: flex; width: 300vw; height: 100vh; transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
-.app.swiping { transition: none; }
-.panel { width: 100vw; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-
-.header { padding: 20px 20px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); }
-.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.logo-cart { background: linear-gradient(135deg, var(--cart), #bc8cff); -webkit-background-clip: text; }
-.header-icons { display: flex; gap: 8px; }
-.icon-btn { width: 40px; height: 40px; border-radius: 12px; border: none; background: var(--bg3); color: var(--text2); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
-.icon-btn:active { transform: scale(0.92); }
-
-.content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
-
-.section-title { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
-.section-title button { background: none; border: none; color: var(--accent); font-size: 20px; cursor: pointer; }
-
-.category-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
-.category-item { display: flex; align-items: center; padding: 12px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; gap: 12px; }
-.category-item:active { transform: scale(0.98); }
-.category-item.active { border-color: var(--accent); background: var(--bg3); }
-.category-color { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
-.category-name { flex: 1; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.category-count { background: var(--bg3); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--text2); }
-.category-actions { display: flex; gap: 4px; }
-.cat-action { width: 28px; height: 28px; border-radius: 8px; border: none; background: var(--bg3); color: var(--text2); cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
-.cat-action.delete { color: var(--danger); }
-
-.search-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.search-box input { background: transparent; border: none; color: var(--text); outline: none; flex: 1; font-size: 14px; }
-
-.right-title { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
-.right-subtitle { font-size: 13px; color: var(--text2); margin-bottom: 16px; }
-
-.task-card, .cart-item { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; cursor: pointer; }
-.task-card { border-left: 4px solid var(--accent); }
-.task-card:active, .cart-item:active { transform: scale(0.98); }
-.task-card.overdue { border-left-color: var(--danger); background: rgba(248,81,73,0.05); }
-.task-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-.task-checkbox { width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 7px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
-.task-checkbox.checked { background: var(--accent2); border-color: var(--accent2); }
-.task-checkbox.checked::after { content: '✓'; color: white; font-size: 13px; font-weight: 700; }
-.task-title-wrap { flex: 1; min-width: 0; }
-.task-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-title.completed { text-decoration: line-through; opacity: 0.5; }
-.task-date { font-size: 12px; color: var(--text2); }
-.task-date.overdue { color: var(--danger); font-weight: 600; }
-.task-priority { padding: 4px 8px; border-radius: 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; flex-shrink: 0; }
-.priority-high { background: rgba(248,81,73,0.15); color: var(--danger); }
-.priority-medium { background: rgba(210,153,34,0.15); color: #d29922; }
-.priority-low { background: rgba(63,185,80,0.15); color: var(--accent2); }
-.task-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.task-tag { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
-
-.cart-item { border-left: 4px solid var(--cart); display: flex; align-items: center; gap: 12px; }
-.cart-item.checked { opacity: 0.5; }
-.cart-item.checked .cart-name { text-decoration: line-through; }
-.cart-check { width: 24px; height: 24px; border: 2px solid var(--border); border-radius: 50%; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.cart-check.checked { background: var(--cart); border-color: var(--cart); }
-.cart-check.checked::after { content: '✓'; color: white; font-size: 14px; font-weight: 700; }
-.cart-info { flex: 1; min-width: 0; }
-.cart-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cart-qty { font-size: 12px; color: var(--text2); margin-top: 2px; }
-.cart-delete { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--bg3); color: var(--text2); cursor: pointer; font-size: 14px; flex-shrink: 0; }
-.cart-delete:active { background: var(--danger); color: white; }
-
-.cart-add { background: var(--bg2); border: 2px dashed var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
-.cart-add input { flex: 1; background: transparent; border: none; color: var(--text); outline: none; font-size: 14px; min-width: 0; }
-.cart-add button { background: var(--cart); border: none; color: white; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
-.cart-add select { background: var(--bg3); border: none; color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 12px; flex-shrink: 0; }
-
-.cart-header-info { background: linear-gradient(135deg, rgba(247,120,186,0.15), rgba(188,140,255,0.15)); border: 1px solid var(--cart); border-radius: 12px; padding: 12px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
-.cart-header-info .cart-icon { font-size: 24px; }
-.cart-header-info .cart-info-block { flex: 1; min-width: 0; }
-.cart-header-info .cart-list-name { font-weight: 700; font-size: 14px; }
-.cart-header-info .cart-code { font-size: 11px; color: var(--text2); }
-.cart-header-info button { background: var(--bg3); border: none; color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
-
-.fab { position: fixed; bottom: 24px; right: 24px; width: 56px; height: 56px; border-radius: 18px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; font-size: 28px; cursor: pointer; box-shadow: 0 8px 24px var(--shadow); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.fab:active { transform: scale(0.9); }
-
-.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: flex-end; justify-content: center; }
-.modal.active { display: flex; }
-.modal-sheet { background: var(--bg2); border-radius: 20px 20px 0 0; width: 100%; max-height: 92vh; overflow-y: auto; }
-.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto; }
-.modal-header { padding: 8px 20px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
-.modal-title { font-size: 18px; font-weight: 700; }
-.modal-close { width: 32px; height: 32px; border-radius: 10px; border: none; background: var(--bg3); color: var(--text); cursor: pointer; font-size: 16px; }
-.modal-body { padding: 20px; }
-.form-group { margin-bottom: 16px; }
-.form-group label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; }
-.form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); padding: 12px 14px; border-radius: 10px; color: var(--text); outline: none; font-size: 14px; font-family: inherit; }
-.form-group textarea { resize: vertical; min-height: 80px; }
-.color-picker-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.color-option { width: 36px; height: 36px; border-radius: 10px; cursor: pointer; border: 3px solid transparent; }
-.color-option.selected { border-color: var(--text); }
-.tags-selector { display: flex; gap: 8px; flex-wrap: wrap; }
-.tag-option { padding: 8px 12px; border-radius: 10px; font-size: 12px; cursor: pointer; border: 2px solid transparent; font-weight: 500; }
-.tag-option.selected { border-color: var(--text); }
-.modal-actions { display: flex; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); }
-.modal-actions button { flex: 1; padding: 14px; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; font-size: 14px; }
-.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
-.btn-secondary { background: var(--bg3); color: var(--text); }
-.btn-danger { background: rgba(248,81,73,0.15); color: var(--danger); }
-.btn-cart { background: linear-gradient(135deg, var(--cart), #bc8cff); color: white; }
-
-.detail-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
-.detail-desc { font-size: 14px; line-height: 1.6; color: var(--text2); margin-bottom: 20px; }
-.detail-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-.detail-label { color: var(--text2); font-size: 13px; }
-.comments-section { margin-top: 20px; }
-.comment { background: var(--bg); padding: 12px; border-radius: 10px; margin-bottom: 8px; }
-.comment-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
-.comment-author { font-weight: 600; color: var(--accent); }
-.comment-time { color: var(--text2); }
-.comment-text { font-size: 13px; line-height: 1.5; }
-.comment-input { display: flex; gap: 8px; margin-top: 12px; }
-.comment-input input { flex: 1; background: var(--bg); border: 1px solid var(--border); padding: 12px; border-radius: 10px; color: var(--text); outline: none; font-size: 14px; }
-.comment-input button { background: var(--accent); border: none; padding: 12px 16px; border-radius: 10px; color: white; font-weight: 600; cursor: pointer; }
-
-.calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.calendar-nav { width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--bg3); color: var(--text); cursor: pointer; font-size: 18px; }
-.calendar-month { font-size: 16px; font-weight: 700; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.calendar-day-name { text-align: center; font-size: 11px; color: var(--text2); font-weight: 600; padding: 8px 0; }
-.calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 13px; cursor: pointer; background: var(--bg); position: relative; }
-.calendar-day.today { background: var(--accent); color: white; font-weight: 700; }
-.calendar-day.has-tasks::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent2); }
-.calendar-day.other-month { opacity: 0.3; }
-.calendar-day-tasks { margin-top: 16px; }
-
-.setting-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
-.setting-label { font-size: 14px; font-weight: 500; }
-.setting-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
-.toggle { width: 48px; height: 28px; background: var(--bg3); border-radius: 14px; position: relative; cursor: pointer; }
-.toggle.on { background: var(--accent2); }
-.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; background: white; border-radius: 50%; transition: transform 0.2s; }
-.toggle.on::after { transform: translateX(20px); }
-
-.empty-state { text-align: center; padding: 60px 20px; color: var(--text2); }
-.empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
-
-.toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--bg2); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 200; box-shadow: 0 8px 24px var(--shadow); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-.toast.show { opacity: 1; }
-
-.tag-manager-item { display: flex; align-items: center; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; gap: 10px; }
-.tag-manager-item .tag-color { width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0; }
-.tag-manager-item .tag-name { flex: 1; font-size: 14px; font-weight: 500; }
-.tag-manager-item button { width: 28px; height: 28px; border-radius: 8px; border: none; background: var(--bg3); color: var(--text2); cursor: pointer; font-size: 12px; }
-.tag-manager-item button.delete { color: var(--danger); }
-.add-tag-row { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
-.add-tag-row input { flex: 1; background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; color: var(--text); outline: none; font-size: 14px; }
-.add-tag-row button { background: var(--accent); border: none; padding: 10px 16px; border-radius: 10px; color: white; font-weight: 600; cursor: pointer; }
-
-.error-banner { position: fixed; top: 0; left: 0; right: 0; background: var(--danger); color: white; padding: 12px; font-size: 13px; z-index: 300; display: none; }
-.error-banner.show { display: block; }
-.test-btn { background: var(--bg3); border: none; color: var(--text); padding: 10px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; }
-
-.sync-status { font-size: 11px; color: var(--text2); padding: 4px 12px; text-align: center; background: var(--bg2); border-top: 1px solid var(--border); }
-.sync-status.online { color: var(--accent2); }
-.sync-status.offline { color: var(--danger); }
-
-.nav-dots { display: flex; justify-content: center; gap: 8px; padding: 8px; background: var(--bg2); border-top: 1px solid var(--border); }
-.nav-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
-.nav-dot.active { background: var(--accent); width: 24px; border-radius: 4px; }
-
-.backup-btns { display: flex; gap: 10px; margin-top: 12px; }
-.backup-btns button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
-
-.cart-input { width: 100%; background: var(--bg); border: 1px solid var(--border); padding: 12px; border-radius: 10px; color: var(--text); margin-bottom: 10px; font-size: 14px; }
-.cart-input:focus { border-color: var(--cart); outline: none; }
-.cart-btn { width: 100%; padding: 14px; border-radius: 12px; border: none; font-weight: 700; font-size: 15px; cursor: pointer; margin-bottom: 10px; }
-.cart-btn-primary { background: linear-gradient(135deg, var(--cart), #bc8cff); color: white; }
-.cart-btn-secondary { background: var(--bg3); color: var(--text); }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#c9d1d9;--text2:#8b949e;--accent:#58a6ff;--accent2:#3fb950;--danger:#f85149;--shadow:rgba(0,0,0,0.4);--cart:#f778ba}
+body.light{--bg:#f6f8fa;--bg2:#fff;--bg3:#f0f2f5;--border:#d0d7de;--text:#1f2328;--text2:#656d76;--accent:#0969da;--accent2:#1a7f37;--danger:#cf222e;--shadow:rgba(0,0,0,0.08);--cart:#d63384}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.app{display:flex;width:300vw;height:100vh;transition:transform 0.35s cubic-bezier(0.4,0,0.2,1)}
+.app.swiping{transition:none}
+.panel{width:100vw;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.header{padding:20px 20px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.logo{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-cart{background:linear-gradient(135deg,var(--cart),#bc8cff);-webkit-background-clip:text}
+.header-icons{display:flex;gap:8px}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
+.icon-btn:active{transform:scale(0.92)}
+.content{flex:1;overflow-y:auto;padding:16px;padding-bottom:100px;-webkit-overflow-scrolling:touch}
+.section-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.section-title button{background:none;border:none;color:var(--accent);font-size:20px;cursor:pointer}
+.category-list{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.category-item{display:flex;align-items:center;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;cursor:pointer;gap:12px}
+.category-item:active{transform:scale(0.98)}
+.category-item.active{border-color:var(--accent);background:var(--bg3)}
+.category-color{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+.category-name{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.category-count{background:var(--bg3);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;color:var(--text2)}
+.category-actions{display:flex;gap:4px}
+.cat-action{width:28px;height:28px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+.cat-action.delete{color:var(--danger)}
+.search-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.search-box input{background:transparent;border:none;color:var(--text);outline:none;flex:1;font-size:14px}
+.right-title{font-size:22px;font-weight:800;margin-bottom:12px}
+.right-subtitle{font-size:13px;color:var(--text2);margin-bottom:16px}
+.task-card,.cart-item{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.task-card{border-left:4px solid var(--accent)}
+.task-card:active,.cart-item:active{transform:scale(0.98)}
+.task-card.overdue{border-left-color:var(--danger);background:rgba(248,81,73,0.05)}
+.task-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.task-checkbox{width:22px;height:22px;border:2px solid var(--border);border-radius:7px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.task-checkbox.checked{background:var(--accent2);border-color:var(--accent2)}
+.task-checkbox.checked::after{content:'✓';color:white;font-size:13px;font-weight:700}
+.task-title-wrap{flex:1;min-width:0}
+.task-title{font-size:15px;font-weight:600;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-title.completed{text-decoration:line-through;opacity:0.5}
+.task-date{font-size:12px;color:var(--text2)}
+.task-date.overdue{color:var(--danger);font-weight:600}
+.task-priority{padding:4px 8px;border-radius:8px;font-size:10px;font-weight:700;text-transform:uppercase;flex-shrink:0}
+.priority-high{background:rgba(248,81,73,0.15);color:var(--danger)}
+.priority-medium{background:rgba(210,153,34,0.15);color:#d29922}
+.priority-low{background:rgba(63,185,80,0.15);color:var(--accent2)}
+.task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.task-tag{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:500}
+.cart-item{border-left:4px solid var(--cart);display:flex;align-items:center;gap:12px}
+.cart-item.checked{opacity:0.5}
+.cart-item.checked .cart-name{text-decoration:line-through}
+.cart-check{width:24px;height:24px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.cart-check.checked{background:var(--cart);border-color:var(--cart)}
+.cart-check.checked::after{content:'✓';color:white;font-size:14px;font-weight:700}
+.cart-info{flex:1;min-width:0}
+.cart-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cart-qty{font-size:12px;color:var(--text2);margin-top:2px}
+.cart-delete{width:32px;height:32px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:14px;flex-shrink:0}
+.cart-delete:active{background:var(--danger);color:white}
+.cart-add{background:var(--bg2);border:2px dashed var(--border);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.cart-add input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:14px;min-width:0}
+.cart-add button{background:var(--cart);border:none;color:white;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;flex-shrink:0}
+.cart-add select{background:var(--bg3);border:none;color:var(--text);padding:6px 8px;border-radius:6px;font-size:12px;flex-shrink:0}
+.cart-header-info{background:linear-gradient(135deg,rgba(247,120,186,0.15),rgba(188,140,255,0.15));border:1px solid var(--cart);border-radius:12px;padding:12px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.cart-header-info .cart-icon{font-size:24px}
+.cart-header-info .cart-info-block{flex:1;min-width:0}
+.cart-header-info .cart-list-name{font-weight:700;font-size:14px}
+.cart-header-info .cart-code{font-size:11px;color:var(--text2)}
+.cart-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
+.fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50}
+.fab:active{transform:scale(0.9)}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;align-items:flex-end;justify-content:center}
+.modal.active{display:flex}
+.modal-sheet{background:var(--bg2);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto}
+.modal-header{padding:8px 20px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.modal-title{font-size:18px;font-weight:700}
+.modal-close{width:32px;height:32px;border-radius:10px;border:none;background:var(--bg3);color:var(--text);cursor:pointer;font-size:16px}
+.modal-body{padding:20px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px 14px;border-radius:10px;color:var(--text);outline:none;font-size:14px;font-family:inherit}
+.form-group textarea{resize:vertical;min-height:80px}
+.color-picker-row{display:flex;gap:8px;flex-wrap:wrap}
+.color-option{width:36px;height:36px;border-radius:10px;cursor:pointer;border:3px solid transparent}
+.color-option.selected{border-color:var(--text)}
+.tags-selector{display:flex;gap:8px;flex-wrap:wrap}
+.tag-option{padding:8px 12px;border-radius:10px;font-size:12px;cursor:pointer;border:2px solid transparent;font-weight:500}
+.tag-option.selected{border-color:var(--text)}
+.modal-actions{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--border)}
+.modal-actions button{flex:1;padding:14px;border-radius:12px;border:none;font-weight:600;cursor:pointer;font-size:14px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white}
+.btn-secondary{background:var(--bg3);color:var(--text)}
+.btn-danger{background:rgba(248,81,73,0.15);color:var(--danger)}
+.btn-cart{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
+.detail-title{font-size:20px;font-weight:700;margin-bottom:12px}
+.detail-desc{font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:20px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.detail-label{color:var(--text2);font-size:13px}
+.comments-section{margin-top:20px}
+.comment{background:var(--bg);padding:12px;border-radius:10px;margin-bottom:8px}
+.comment-header{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
+.comment-author{font-weight:600;color:var(--accent)}
+.comment-time{color:var(--text2)}
+.comment-text{font-size:13px;line-height:1.5}
+.comment-input{display:flex;gap:8px;margin-top:12px}
+.comment-input input{flex:1;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);outline:none;font-size:14px}
+.comment-input button{background:var(--accent);border:none;padding:12px 16px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
+.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.calendar-nav{width:36px;height:36px;border-radius:10px;border:none;background:var(--bg3);color:var(--text);cursor:pointer;font-size:18px}
+.calendar-month{font-size:16px;font-weight:700}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calendar-day-name{text-align:center;font-size:11px;color:var(--text2);font-weight:600;padding:8px 0}
+.calendar-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:13px;cursor:pointer;background:var(--bg);position:relative}
+.calendar-day.today{background:var(--accent);color:white;font-weight:700}
+.calendar-day.has-tasks::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--accent2)}
+.calendar-day.other-month{opacity:0.3}
+.calendar-day-tasks{margin-top:16px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.setting-label{font-size:14px;font-weight:500}
+.setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
+.toggle{width:48px;height:28px;background:var(--bg3);border-radius:14px;position:relative;cursor:pointer}
+.toggle.on{background:var(--accent2)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;background:white;border-radius:50%;transition:transform 0.2s}
+.toggle.on::after{transform:translateX(20px)}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:0.5}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast.show{opacity:1}
+.tag-manager-item{display:flex;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;gap:10px}
+.tag-manager-item .tag-color{width:24px;height:24px;border-radius:6px;flex-shrink:0}
+.tag-manager-item .tag-name{flex:1;font-size:14px;font-weight:500}
+.tag-manager-item button{width:28px;height:28px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:12px}
+.tag-manager-item button.delete{color:var(--danger)}
+.add-tag-row{display:flex;gap:8px;margin-top:12px;align-items:center}
+.add-tag-row input{flex:1;background:var(--bg);border:1px solid var(--border);padding:10px 12px;border-radius:10px;color:var(--text);outline:none;font-size:14px}
+.add-tag-row button{background:var(--accent);border:none;padding:10px 16px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
+.error-banner{position:fixed;top:0;left:0;right:0;background:var(--danger);color:white;padding:12px;font-size:13px;z-index:300;display:none}
+.error-banner.show{display:block}
+.test-btn{background:var(--bg3);border:none;color:var(--text);padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px}
+.nav-dots{display:flex;justify-content:center;gap:8px;padding:8px;background:var(--bg2);border-top:1px solid var(--border)}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all 0.3s}
+.nav-dot.active{background:var(--accent);width:24px;border-radius:4px}
+.backup-btns{display:flex;gap:10px;margin-top:12px}
+.backup-btns button{flex:1;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;font-size:13px}
+.cart-input{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px}
+.cart-input:focus{border-color:var(--cart);outline:none}
+.cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
+.cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
+.cart-btn-secondary{background:var(--bg3);color:var(--text)}
 </style>
 </head>
 <body>
@@ -204,9 +169,7 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
     <div class="header">
       <div class="header-top">
         <div class="logo">TaskFlow</div>
-        <div class="header-icons">
-          <button class="icon-btn" onclick="openSettings()">⚙️</button>
-        </div>
+        <div class="header-icons"><button class="icon-btn" onclick="openSettings()">⚙️</button></div>
       </div>
     </div>
     <div class="content">
@@ -214,62 +177,35 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
       <div class="category-list" id="categoryList"></div>
       <div class="section-title"><span>Фильтры</span></div>
       <div class="category-list">
-        <div class="category-item" data-filter="all" onclick="setFilter('all')">
-          <div class="category-color" style="background: var(--text2)"></div>
-          <div class="category-name">Все задачи</div>
-          <div class="category-count" id="countAll">0</div>
-        </div>
-        <div class="category-item" data-filter="active" onclick="setFilter('active')">
-          <div class="category-color" style="background: var(--accent)"></div>
-          <div class="category-name">Активные</div>
-          <div class="category-count" id="countActive">0</div>
-        </div>
-        <div class="category-item" data-filter="finished" onclick="setFilter('finished')">
-          <div class="category-color" style="background: var(--accent2)"></div>
-          <div class="category-name">Завершённые</div>
-          <div class="category-count" id="countFinished">0</div>
-        </div>
-        <div class="category-item" data-filter="overdue" onclick="setFilter('overdue')">
-          <div class="category-color" style="background: var(--danger)"></div>
-          <div class="category-name">Просроченные</div>
-          <div class="category-count" id="countOverdue">0</div>
-        </div>
+        <div class="category-item" data-filter="all" onclick="setFilter('all')"><div class="category-color" style="background:var(--text2)"></div><div class="category-name">Все задачи</div><div class="category-count" id="countAll">0</div></div>
+        <div class="category-item" data-filter="active" onclick="setFilter('active')"><div class="category-color" style="background:var(--accent)"></div><div class="category-name">Активные</div><div class="category-count" id="countActive">0</div></div>
+        <div class="category-item" data-filter="finished" onclick="setFilter('finished')"><div class="category-color" style="background:var(--accent2)"></div><div class="category-name">Завершённые</div><div class="category-count" id="countFinished">0</div></div>
+        <div class="category-item" data-filter="overdue" onclick="setFilter('overdue')"><div class="category-color" style="background:var(--danger)"></div><div class="category-name">Просроченные</div><div class="category-count" id="countOverdue">0</div></div>
       </div>
     </div>
-    <div class="nav-dots">
-      <div class="nav-dot active"></div><div class="nav-dot"></div><div class="nav-dot"></div>
-    </div>
+    <div class="nav-dots"><div class="nav-dot active"></div><div class="nav-dot"></div><div class="nav-dot"></div></div>
   </div>
 
   <div class="panel" id="panel2">
     <div class="header">
       <div class="right-title" id="rightTitle">Все задачи</div>
       <div class="right-subtitle" id="rightSubtitle">← Категории | Корзина →</div>
-      <div class="search-box">
-        <span>🔍</span>
-        <input type="text" placeholder="Поиск задач..." id="searchInput">
-      </div>
+      <div class="search-box"><span>🔍</span><input type="text" placeholder="Поиск задач..." id="searchInput"></div>
     </div>
     <div class="content" id="taskList"></div>
     <button class="fab" onclick="openTaskModal()">+</button>
-    <div class="nav-dots">
-      <div class="nav-dot"></div><div class="nav-dot active"></div><div class="nav-dot"></div>
-    </div>
+    <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot active"></div><div class="nav-dot"></div></div>
   </div>
 
   <div class="panel" id="panel3">
     <div class="header">
       <div class="header-top">
         <div class="logo logo-cart">🛒 Корзина</div>
-        <div class="header-icons">
-          <button class="icon-btn" onclick="openCartSettings()">⚙️</button>
-        </div>
+        <div class="header-icons"><button class="icon-btn" onclick="openCartSettings()">⚙️</button></div>
       </div>
     </div>
     <div class="content" id="cartContent"></div>
-    <div class="nav-dots">
-      <div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot active"></div>
-    </div>
+    <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot active"></div></div>
   </div>
 </div>
 
@@ -284,9 +220,7 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
       <div class="form-group"><label>Название</label><input type="text" id="fTitle"></div>
       <div class="form-group"><label>Описание</label><textarea id="fDesc"></textarea></div>
       <div class="form-group"><label>Категория</label><select id="fCategory"></select></div>
-      <div class="form-group"><label>Приоритет</label>
-        <select id="fPriority"><option value="low">Низкий</option><option value="medium">Средний</option><option value="high">Высокий</option></select>
-      </div>
+      <div class="form-group"><label>Приоритет</label><select id="fPriority"><option value="low">Низкий</option><option value="medium">Средний</option><option value="high">Высокий</option></select></div>
       <div class="form-group"><label>Срок</label><input type="datetime-local" id="fDue"></div>
       <div class="form-group"><label>Метки</label><div class="tags-selector" id="tagsSelector"></div></div>
     </div>
@@ -311,17 +245,11 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
       <div class="detail-row"><span class="detail-label">Приоритет</span><span id="dPriority"></span></div>
       <div class="detail-row"><span class="detail-label">Срок</span><span id="dDue"></span></div>
       <div class="detail-row"><span class="detail-label">Создано</span><span id="dCreated"></span></div>
-      <div class="detail-row" style="border:none; flex-wrap:wrap; gap:6px;">
-        <span class="detail-label" style="width:100%">Метки</span>
-        <div id="dTags" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
-      </div>
+      <div class="detail-row" style="border:none;flex-wrap:wrap;gap:6px"><span class="detail-label" style="width:100%">Метки</span><div id="dTags" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
       <div class="comments-section">
         <div class="section-title" style="margin-top:0"><span>Комментарии</span></div>
         <div id="dComments"></div>
-        <div class="comment-input">
-          <input type="text" placeholder="Комментарий..." id="commentInput">
-          <button onclick="addComment()">→</button>
-        </div>
+        <div class="comment-input"><input type="text" placeholder="Комментарий..." id="commentInput"><button onclick="addComment()">→</button></div>
       </div>
     </div>
     <div class="modal-actions">
@@ -376,38 +304,18 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div class="setting-row">
-        <div><div class="setting-label">Резервная копия</div><div class="setting-desc">Сохранить/загрузить JSON файл</div></div>
-      </div>
+      <div class="setting-row"><div><div class="setting-label">Резервная копия</div><div class="setting-desc">Сохранить/загрузить JSON файл</div></div></div>
       <div class="backup-btns">
         <button class="btn-primary" onclick="exportBackup()">📤 Экспорт</button>
         <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Импорт</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
       </div>
-      <div class="setting-row" style="margin-top:16px">
-        <div><div class="setting-label">Тёмная тема</div></div>
-        <div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-label">Звук</div></div>
-        <div class="toggle on" id="soundToggle" onclick="toggleSound()"></div>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div>
-        <div class="toggle" id="notifToggle" onclick="toggleNotif()"></div>
-      </div>
-      <div class="setting-row" style="border:none;">
-        <div><div class="setting-label">Тест уведомления</div></div>
-        <button class="test-btn" onclick="testNotif()">🔔 Тест</button>
-      </div>
-      <div class="setting-row" style="border:none; cursor:pointer;" onclick="openTagManager()">
-        <div><div class="setting-label">Управление метками</div></div>
-        <span style="color:var(--text2)">→</span>
-      </div>
-      <div class="setting-row" style="border:none; cursor:pointer;" onclick="resetData()">
-        <div><div class="setting-label" style="color:var(--danger)">Сбросить данные</div></div>
-        <span style="color:var(--danger)">🗑</span>
-      </div>
+      <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
+      <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
+      <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
+      <div class="setting-row" style="border:none"><div><div class="setting-label">Тест уведомления</div></div><button class="test-btn" onclick="testNotif()">🔔 Тест</button></div>
+      <div class="setting-row" style="border:none;cursor:pointer" onclick="openTagManager()"><div><div class="setting-label">Управление метками</div></div><span style="color:var(--text2)">→</span></div>
+      <div class="setting-row" style="border:none;cursor:pointer" onclick="resetData()"><div><div class="setting-label" style="color:var(--danger)">Сбросить данные</div></div><span style="color:var(--danger)">🗑</span></div>
     </div>
   </div>
 </div>
@@ -444,7 +352,7 @@ html, body { height: 100%; overflow: hidden; font-family: -apple-system, BlinkMa
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== SUPABASE REST CLIENT (без внешних библиотек) =====
+// ===== SUPABASE REST CLIENT =====
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
@@ -459,9 +367,7 @@ var supabase = {
               single: async function() {
                 try {
                   var url = SUPABASE_URL + '/rest/v1/' + table + '?select=' + columns + '&' + col + '=eq.' + encodeURIComponent(val) + '&limit=1';
-                  var res = await fetch(url, {
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-                  });
+                  var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
                   var data = await res.json();
                   if (!res.ok) return { data: null, error: data };
                   return { data: data[0] || null, error: null };
@@ -480,12 +386,7 @@ var supabase = {
                   var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*';
                   var res = await fetch(url, {
                     method: 'POST',
-                    headers: {
-                      'apikey': SUPABASE_KEY,
-                      'Authorization': 'Bearer ' + SUPABASE_KEY,
-                      'Content-Type': 'application/json',
-                      'Prefer': 'return=representation'
-                    },
+                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
                     body: JSON.stringify(row)
                   });
                   var data = await res.json();
@@ -505,11 +406,7 @@ var supabase = {
                 var url = SUPABASE_URL + '/rest/v1/' + table + '?' + col + '=eq.' + encodeURIComponent(val);
                 var res = await fetch(url, {
                   method: 'PATCH',
-                  headers: {
-                    'apikey': SUPABASE_KEY,
-                    'Authorization': 'Bearer ' + SUPABASE_KEY,
-                    'Content-Type': 'application/json'
-                  },
+                  headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
                   body: JSON.stringify(row)
                 });
                 return { error: res.ok ? null : { message: 'Update failed' } };
@@ -524,13 +421,7 @@ var supabase = {
             return async function() {
               try {
                 var url = SUPABASE_URL + '/rest/v1/' + table + '?' + col + '=eq.' + encodeURIComponent(val);
-                var res = await fetch(url, {
-                  method: 'DELETE',
-                  headers: {
-                    'apikey': SUPABASE_KEY,
-                    'Authorization': 'Bearer ' + SUPABASE_KEY
-                  }
-                });
+                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
                 return { error: res.ok ? null : { message: 'Delete failed' } };
               } catch(e) { return { error: { message: e.message } }; }
             };
@@ -539,13 +430,7 @@ var supabase = {
             return async function() {
               try {
                 var url = SUPABASE_URL + '/rest/v1/' + table + '?' + col + '=in.(' + vals.join(',') + ')';
-                var res = await fetch(url, {
-                  method: 'DELETE',
-                  headers: {
-                    'apikey': SUPABASE_KEY,
-                    'Authorization': 'Bearer ' + SUPABASE_KEY
-                  }
-                });
+                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
                 return { error: res.ok ? null : { message: 'Delete failed' } };
               } catch(e) { return { error: { message: e.message } }; }
             };
@@ -558,12 +443,7 @@ var supabase = {
             var url = SUPABASE_URL + '/rest/v1/' + table;
             var res = await fetch(url, {
               method: 'POST',
-              headers: {
-                'apikey': SUPABASE_KEY,
-                'Authorization': 'Bearer ' + SUPABASE_KEY,
-                'Content-Type': 'application/json',
-                'Prefer': 'resolution=merge-duplicates'
-              },
+              headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
               body: JSON.stringify(row)
             });
             return { error: res.ok ? null : { message: 'Upsert failed' } };
@@ -573,8 +453,6 @@ var supabase = {
     };
   }
 };
-
-console.log('✅ Supabase REST client создан');
 
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
@@ -592,7 +470,6 @@ var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
 var NativeNotifications = null;
-
 var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
@@ -645,6 +522,7 @@ function loadLocalState() {
   } catch(e) { localStorage.removeItem(STORAGE_KEY); }
   return { tasks: [], categories: [], tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)), settings: { theme: 'dark', sound: true, notif: false } };
 }
+
 function saveLocalState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
 }
@@ -676,12 +554,8 @@ function importBackup(event) {
         saveLocalState();
         render();
         toast('✅ Данные импортированы');
-      } else {
-        toast('❌ Неверный формат файла');
-      }
-    } catch(err) {
-      toast('❌ Ошибка чтения файла');
-    }
+      } else { toast('❌ Неверный формат файла'); }
+    } catch(err) { toast('❌ Ошибка чтения файла'); }
   };
   reader.readAsText(file);
   event.target.value = '';
@@ -696,16 +570,13 @@ function generateCartCode() {
 }
 
 function getCartCode(list) {
-  return list.invite_code || list.code || '';
+  return (list && list.invite_code) || '';
 }
 
 async function loadCartList() {
   try {
     var savedCartId = localStorage.getItem('taskflow_cart_list_id');
-    if (!savedCartId) {
-      renderCartJoin();
-      return;
-    }
+    if (!savedCartId) { renderCartJoin(); return; }
     var result = await supabase.from('shopping_lists').select('*').eq('id', savedCartId).single();
     if (result.error || !result.data) {
       localStorage.removeItem('taskflow_cart_list_id');
@@ -725,11 +596,9 @@ async function loadCartItems() {
   try {
     if (!currentCartList) return;
     var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
-    var res = await fetch(url, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    });
-    var data = await res.json();
-    cartItems = res.ok ? data : [];
+    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    var data = res.ok ? await res.json() : [];
+    cartItems = data;
   } catch(e) {
     console.error('Load items error:', e);
     cartItems = [];
@@ -740,20 +609,12 @@ async function createCartList(name) {
   try {
     if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
-    
-    var result = await supabase.from('shopping_lists')
-      .insert({ name: name, invite_code: code })
-      .select()
-      .single();
-    
+    var result = await supabase.from('shopping_lists').insert({ name: name, invite_code: code }).select().single();
     if (result.error) {
       toast('❌ ' + (result.error.message || 'Ошибка'));
       return;
     }
-    
-    await supabase.from('shopping_list_members')
-      .insert({ list_id: result.data.id, user_id: userId, role: 'owner' });
-    
+    await supabase.from('shopping_list_members').insert({ list_id: result.data.id, user_id: userId, role: 'owner' });
     currentCartList = result.data;
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     cartItems = [];
@@ -762,49 +623,15 @@ async function createCartList(name) {
   } catch(e) {
     toast('❌ Ошибка: ' + e.message);
   }
+}
+
 async function joinCartList(code) {
   try {
     if (!code) { toast('Введите код'); return; }
     var upperCode = code.toUpperCase().trim();
-    
-    var result = await supabase.from('shopping_lists')
-      .select('*')
-      .eq('invite_code', upperCode)
-      .single();
-    
-    if (result.error || !result.data) { 
-      toast('❌ Корзина не найдена'); 
-      return; 
-    }
-    
-    await supabase.from('shopping_list_members')
-      .upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
-    
-    currentCartList = result.data;
-    localStorage.setItem('taskflow_cart_list_id', result.data.id);
-    await loadCartItems();
-    renderCartActive();
-    toast('✅ Вы подключились к корзине ' + result.data.name);
-  } catch(e) {
-    toast('❌ Ошибка: ' + e.message);
-  }
-}
-
-function getCartCode(list) {
-  return list.invite_code || '';
-}
-}
-
-async function joinCartList(code) {
-  try {
-    if (!code) { toast('Введите код'); return; }
-    var result = await supabase.from('shopping_lists')
-      .select('*')
-      .eq('invite_code', code.toUpperCase().trim())
-      .single();
+    var result = await supabase.from('shopping_lists').select('*').eq('invite_code', upperCode).single();
     if (result.error || !result.data) { toast('❌ Корзина не найдена'); return; }
-    await supabase.from('shopping_list_members')
-      .upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
+    await supabase.from('shopping_list_members').upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
     currentCartList = result.data;
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     await loadCartItems();
@@ -819,25 +646,37 @@ async function leaveCartList() {
   try {
     if (!currentCartList) return;
     if (!confirm('Выйти из корзины "' + currentCartList.name + '"?')) return;
-    await supabase.from('shopping_list_members')
-      .delete().eq('list_id', currentCartList.id).eq('user_id', userId);
+    await supabase.from('shopping_list_members').delete().eq('list_id', currentCartList.id).eq('user_id', userId);
     currentCartList = null;
     cartItems = [];
     localStorage.removeItem('taskflow_cart_list_id');
     renderCartJoin();
     toast('Вы вышли из корзины');
-  } catch(e) {
-    toast('❌ Ошибка: ' + e.message);
-  }
+  } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
 
 async function addCartItem() {
   try {
+    console.log('=== ADD CART ITEM ===');
     var nameInput = document.getElementById('cartItemName');
     var qtyInput = document.getElementById('cartItemQty');
     var unitInput = document.getElementById('cartItemUnit');
+    console.log('Inputs:', nameInput, qtyInput, unitInput);
+    console.log('currentCartList:', currentCartList);
+    
+    if (!nameInput || !qtyInput || !unitInput) {
+      toast('❌ Поля не найдены');
+      return;
+    }
+    if (!currentCartList) {
+      toast('❌ Корзина не выбрана');
+      return;
+    }
+    
     var name = nameInput.value.trim();
-    if (!name || !currentCartList) return;
+    console.log('Name:', name);
+    if (!name) { toast('Введите название'); return; }
+    
     var item = {
       list_id: currentCartList.id,
       name: name,
@@ -846,13 +685,23 @@ async function addCartItem() {
       checked: false,
       added_by: userId
     };
+    console.log('Item:', item);
+    
     var result = await supabase.from('shopping_items').insert(item).select().single();
-    if (result.error) { toast('❌ Ошибка добавления'); return; }
+    console.log('Result:', result);
+    
+    if (result.error) {
+      toast('❌ ' + (result.error.message || 'Ошибка добавления'));
+      return;
+    }
+    
     cartItems.push(result.data);
     nameInput.value = '';
     qtyInput.value = '1';
     renderCartItems();
+    toast('✅ Добавлено: ' + name);
   } catch(e) {
+    console.error('addCartItem error:', e);
     toast('❌ Ошибка: ' + e.message);
   }
 }
@@ -867,9 +716,7 @@ async function toggleCartItem(id) {
     item.checked = !item.checked;
     await supabase.from('shopping_items').update({ checked: item.checked }).eq('id', id);
     renderCartItems();
-  } catch(e) {
-    toast('❌ Ошибка');
-  }
+  } catch(e) { toast('❌ Ошибка'); }
 }
 
 async function deleteCartItem(id) {
@@ -877,9 +724,7 @@ async function deleteCartItem(id) {
     cartItems = cartItems.filter(function(i) { return i.id !== id; });
     await supabase.from('shopping_items').delete().eq('id', id);
     renderCartItems();
-  } catch(e) {
-    toast('❌ Ошибка');
-  }
+  } catch(e) { toast('❌ Ошибка'); }
 }
 
 async function clearCheckedItems() {
@@ -887,24 +732,14 @@ async function clearCheckedItems() {
     if (!confirm('Удалить отмеченные продукты?')) return;
     var checkedIds = cartItems.filter(function(i) { return i.checked; }).map(function(i) { return i.id; });
     cartItems = cartItems.filter(function(i) { return !i.checked; });
-    if (checkedIds.length > 0) {
-      await supabase.from('shopping_items').delete().in('id', checkedIds);
-    }
+    if (checkedIds.length > 0) await supabase.from('shopping_items').delete().in('id', checkedIds);
     renderCartItems();
     toast('Отмеченные удалены');
-  } catch(e) {
-    toast('❌ Ошибка');
-  }
-}
-
-function renderCartNoCloud() {
-  document.getElementById('cartContent').innerHTML = 
-    '<div class="empty-state"><div class="empty-icon">☁️</div><div>Supabase не подключён</div>' +
-    '<div style="font-size:12px;margin-top:8px;color:var(--text2)">Проверьте интернет</div></div>';
+  } catch(e) { toast('❌ Ошибка'); }
 }
 
 function renderCartJoin() {
-  document.getElementById('cartContent').innerHTML = 
+  document.getElementById('cartContent').innerHTML =
     '<div style="text-align:center;padding:40px 20px">' +
     '<div style="font-size:64px;margin-bottom:16px">🛒</div>' +
     '<div style="font-size:18px;font-weight:700;margin-bottom:8px">Продуктовая корзина</div>' +
@@ -931,19 +766,13 @@ function renderCartActive() {
       '</div>';
     html += '<div class="cart-add">' +
       '<input type="text" id="cartItemName" placeholder="Название продукта...">' +
-      '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none">' +
+      '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none" value="1">' +
       '<select id="cartItemUnit">';
-    for (var i = 0; i < UNITS.length; i++) {
-      html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
-    }
-    html += '</select>' +
-      '<button onclick="addCartItem()">+</button>' +
-      '</div>';
+    for (var i = 0; i < UNITS.length; i++) html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
+    html += '</select><button onclick="addCartItem()">+</button></div>';
     html += '<div id="cartItemsList"></div>';
     var checkedCount = cartItems.filter(function(i) { return i.checked; }).length;
-    if (checkedCount > 0) {
-      html += '<button class="btn-secondary" onclick="clearCheckedItems()" style="width:100%;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px">🗑 Удалить отмеченные (' + checkedCount + ')</button>';
-    }
+    if (checkedCount > 0) html += '<button class="btn-secondary" onclick="clearCheckedItems()" style="width:100%;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px">🗑 Удалить отмеченные (' + checkedCount + ')</button>';
     document.getElementById('cartContent').innerHTML = html;
     renderCartItems();
   } catch(e) {
@@ -960,36 +789,23 @@ function renderCartItems() {
       container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
       return;
     }
-    var sorted = cartItems.slice().sort(function(a, b) {
-      if (a.checked !== b.checked) return a.checked ? 1 : -1;
-      return 0;
-    });
+    var sorted = cartItems.slice().sort(function(a, b) { return a.checked !== b.checked ? (a.checked ? 1 : -1) : 0; });
     var html = '';
     for (var i = 0; i < sorted.length; i++) {
       var item = sorted[i];
       html += '<div class="cart-item ' + (item.checked ? 'checked' : '') + '">' +
         '<div class="cart-check ' + (item.checked ? 'checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
-        '<div class="cart-info">' +
-        '<div class="cart-name">' + esc(item.name) + '</div>' +
-        '<div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div>' +
-        '</div>' +
-        '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button>' +
-        '</div>';
+        '<div class="cart-info"><div class="cart-name">' + esc(item.name) + '</div><div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div></div>' +
+        '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button></div>';
     }
     container.innerHTML = html;
-  } catch(e) {
-    console.error('Render items error:', e);
-  }
+  } catch(e) { console.error('Render items error:', e); }
 }
 
 function copyCartCode() {
   if (currentCartList) {
     var code = getCartCode(currentCartList);
-    navigator.clipboard.writeText(code).then(function() {
-      toast('Код скопирован: ' + code);
-    }).catch(function() {
-      toast('Код: ' + code);
-    });
+    navigator.clipboard.writeText(code).then(function() { toast('Код скопирован: ' + code); }).catch(function() { toast('Код: ' + code); });
   }
 }
 
@@ -1013,30 +829,13 @@ function openCartSettings() {
 
 // ===== UTILS =====
 function getAllTags() { return state.tags || []; }
-function getTag(id) {
-  var tags = getAllTags();
-  for (var i = 0; i < tags.length; i++) { if (tags[i].id === id) return tags[i]; }
-  return null;
-}
-function esc(s) {
-  if (s === null || s === undefined) return '';
-  return String(s).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
-}
+function getTag(id) { var tags = getAllTags(); for (var i = 0; i < tags.length; i++) { if (tags[i].id === id) return tags[i]; } return null; }
+function esc(s) { if (s === null || s === undefined) return ''; return String(s).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function priorityLabel(p) { var map = { high: 'Высокий', medium: 'Средний', low: 'Низкий' }; return map[p] || p; }
 function formatDate(s) { if (!s) return ''; try { return new Date(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); } catch(e) { return s; } }
 function formatDateTime(s) { if (!s) return ''; try { return new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch(e) { return s; } }
-function toast(msg) {
-  var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = 'toast show';
-  setTimeout(function() { t.className = 'toast'; }, 2000);
-}
-function showError(msg) {
-  var b = document.getElementById('errorBanner');
-  b.textContent = msg;
-  b.classList.add('show');
-  setTimeout(function() { b.classList.remove('show'); }, 5000);
-}
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast show'; setTimeout(function() { t.className = 'toast'; }, 2000); }
+function showError(msg) { var b = document.getElementById('errorBanner'); b.textContent = msg; b.classList.add('show'); setTimeout(function() { b.classList.remove('show'); }, 5000); }
 function openModal(id) { var m = document.getElementById(id); if (m) m.classList.add('active'); }
 function closeModal(id) { var m = document.getElementById(id); if (m) m.classList.remove('active'); }
 
@@ -1087,9 +886,7 @@ function renderCategories() {
   for (var i = 0; i < state.categories.length; i++) {
     var cat = state.categories[i];
     var count = 0;
-    for (var j = 0; j < state.tasks.length; j++) {
-      if (state.tasks[j].category_id === cat.id && !state.tasks[j].completed) count++;
-    }
+    for (var j = 0; j < state.tasks.length; j++) { if (state.tasks[j].category_id === cat.id && !state.tasks[j].completed) count++; }
     var activeClass = currentCategoryId === cat.id ? 'active' : '';
     html += '<div class="category-item ' + activeClass + '" onclick="filterByCategory(' + cat.id + ')">';
     html += '<div class="category-color" style="background:' + cat.color + '"></div>';
@@ -1121,19 +918,11 @@ function renderTasks() {
 
   if (currentFilter === 'active') filtered = filtered.filter(function(t) { return !t.completed; });
   else if (currentFilter === 'finished') filtered = filtered.filter(function(t) { return t.completed; });
-  else if (currentFilter === 'overdue') {
-    var now = new Date();
-    filtered = filtered.filter(function(t) { return !t.completed && t.due && new Date(t.due) < now; });
-  } else if (currentFilter === 'category' && currentCategoryId) {
-    filtered = filtered.filter(function(t) { return t.category_id === currentCategoryId; });
-  }
+  else if (currentFilter === 'overdue') { var now = new Date(); filtered = filtered.filter(function(t) { return !t.completed && t.due && new Date(t.due) < now; }); }
+  else if (currentFilter === 'category' && currentCategoryId) filtered = filtered.filter(function(t) { return t.category_id === currentCategoryId; });
 
   var query = document.getElementById('searchInput').value.toLowerCase();
-  if (query) {
-    filtered = filtered.filter(function(t) {
-      return t.title.toLowerCase().indexOf(query) !== -1 || (t.desc && t.desc.toLowerCase().indexOf(query) !== -1);
-    });
-  }
+  if (query) filtered = filtered.filter(function(t) { return t.title.toLowerCase().indexOf(query) !== -1 || (t.desc && t.desc.toLowerCase().indexOf(query) !== -1); });
 
   filtered.sort(function(a, b) {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
@@ -1144,22 +933,16 @@ function renderTasks() {
     return b.created_at ? new Date(b.created_at) - new Date(a.created_at) : 0;
   });
 
-  if (filtered.length === 0) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>Нет задач</div></div>';
-    return;
-  }
+  if (filtered.length === 0) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>Нет задач</div></div>'; return; }
 
   var html = '';
   for (var i = 0; i < filtered.length; i++) {
     var task = filtered[i];
     var cat = null;
-    for (var j = 0; j < state.categories.length; j++) {
-      if (state.categories[j].id === task.category_id) { cat = state.categories[j]; break; }
-    }
+    for (var j = 0; j < state.categories.length; j++) { if (state.categories[j].id === task.category_id) { cat = state.categories[j]; break; } }
     var overdue = !task.completed && task.due && new Date(task.due) < new Date();
     var borderColor = overdue ? 'var(--danger)' : (cat ? cat.color : 'var(--accent)');
     var overdueClass = overdue ? ' overdue' : '';
-
     html += '<div class="task-card' + overdueClass + '" style="border-left-color:' + borderColor + '" onclick="openDetail(' + task.id + ')">';
     html += '<div class="task-top">';
     html += '<div class="task-checkbox ' + (task.completed ? 'checked' : '') + '" onclick="event.stopPropagation();toggleTask(' + task.id + ')"></div>';
@@ -1172,10 +955,7 @@ function renderTasks() {
     if (task.tags && task.tags.length) {
       var tagsArr = typeof task.tags === 'string' ? JSON.parse(task.tags) : task.tags;
       html += '<div class="task-tags">';
-      for (var k = 0; k < tagsArr.length; k++) {
-        var t = getTag(tagsArr[k]);
-        if (t) html += '<span class="task-tag" style="background:' + t.color + '22; color:' + t.color + '">' + esc(t.name) + '</span>';
-      }
+      for (var k = 0; k < tagsArr.length; k++) { var t = getTag(tagsArr[k]); if (t) html += '<span class="task-tag" style="background:' + t.color + '22; color:' + t.color + '">' + esc(t.name) + '</span>'; }
       html += '</div>';
     }
     html += '</div>';
@@ -1185,15 +965,11 @@ function renderTasks() {
 
 function updateCounts() {
   var now = new Date();
-  var all = state.tasks.length;
-  var active = 0, finished = 0, overdue = 0;
+  var all = state.tasks.length, active = 0, finished = 0, overdue = 0;
   for (var i = 0; i < state.tasks.length; i++) {
     var t = state.tasks[i];
     if (t.completed) finished++;
-    else {
-      active++;
-      if (t.due && new Date(t.due) < now) overdue++;
-    }
+    else { active++; if (t.due && new Date(t.due) < now) overdue++; }
   }
   document.getElementById('countAll').textContent = all;
   document.getElementById('countActive').textContent = active;
@@ -1241,9 +1017,7 @@ function openTaskModal() {
 function populateCategorySelect() {
   var sel = document.getElementById('fCategory');
   var html = '<option value="">Без категории</option>';
-  for (var i = 0; i < state.categories.length; i++) {
-    html += '<option value="' + state.categories[i].id + '">' + esc(state.categories[i].name) + '</option>';
-  }
+  for (var i = 0; i < state.categories.length; i++) html += '<option value="' + state.categories[i].id + '">' + esc(state.categories[i].name) + '</option>';
   sel.innerHTML = html;
 }
 
@@ -1331,10 +1105,7 @@ function openDetail(id) {
   document.getElementById('dCreated').textContent = formatDateTime(t.created_at);
   var tagsArr = typeof t.tags === 'string' ? JSON.parse(t.tags) : (t.tags || []);
   var tagsHtml = '';
-  for (var i = 0; i < tagsArr.length; i++) {
-    var tag = getTag(tagsArr[i]);
-    if (tag) tagsHtml += '<span class="task-tag" style="background:' + tag.color + '22; color:' + tag.color + '">' + esc(tag.name) + '</span>';
-  }
+  for (var i = 0; i < tagsArr.length; i++) { var tag = getTag(tagsArr[i]); if (tag) tagsHtml += '<span class="task-tag" style="background:' + tag.color + '22; color:' + tag.color + '">' + esc(tag.name) + '</span>'; }
   document.getElementById('dTags').innerHTML = tagsHtml || '<span style="color:var(--text2);font-size:13px">Нет меток</span>';
   renderComments(t);
   openModal('detailModal');
@@ -1342,15 +1113,9 @@ function openDetail(id) {
 
 function renderComments(t) {
   var list = document.getElementById('dComments');
-  if (!t.comments || !t.comments.length) {
-    list.innerHTML = '<div style="color:var(--text2);font-size:13px;padding:8px 0">Нет комментариев</div>';
-    return;
-  }
+  if (!t.comments || !t.comments.length) { list.innerHTML = '<div style="color:var(--text2);font-size:13px;padding:8px 0">Нет комментариев</div>'; return; }
   var html = '';
-  for (var i = 0; i < t.comments.length; i++) {
-    var c = t.comments[i];
-    html += '<div class="comment"><div class="comment-header"><span class="comment-author">' + esc(c.author_name || 'Вы') + '</span><span class="comment-time">' + formatDateTime(c.created_at) + '</span></div><div class="comment-text">' + esc(c.text) + '</div></div>';
-  }
+  for (var i = 0; i < t.comments.length; i++) { var c = t.comments[i]; html += '<div class="comment"><div class="comment-header"><span class="comment-author">' + esc(c.author_name || 'Вы') + '</span><span class="comment-time">' + formatDateTime(c.created_at) + '</span></div><div class="comment-text">' + esc(c.text) + '</div></div>'; }
   list.innerHTML = html;
 }
 
@@ -1389,9 +1154,7 @@ function editTask() {
 function deleteTask() {
   if (!confirm('Удалить задачу?')) return;
   var newTasks = [];
-  for (var i = 0; i < state.tasks.length; i++) {
-    if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]);
-  }
+  for (var i = 0; i < state.tasks.length; i++) { if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]); }
   state.tasks = newTasks;
   saveLocalState();
   closeModal('detailModal');
@@ -1424,11 +1187,7 @@ function editCategory(id) {
 
 function renderColorPicker() {
   var html = '';
-  for (var i = 0; i < COLORS.length; i++) {
-    var c = COLORS[i];
-    var sel = c === selectedColor ? 'selected' : '';
-    html += '<div class="color-option ' + sel + '" style="background:' + c + '" onclick="selectColor(\'' + c + '\')"></div>';
-  }
+  for (var i = 0; i < COLORS.length; i++) { var c = COLORS[i]; var sel = c === selectedColor ? 'selected' : ''; html += '<div class="color-option ' + sel + '" style="background:' + c + '" onclick="selectColor(\'' + c + '\')"></div>'; }
   document.getElementById('colorPicker').innerHTML = html;
 }
 
@@ -1438,13 +1197,7 @@ function saveCategory() {
   var name = document.getElementById('catName').value.trim();
   if (!name) { toast('Введите название'); return; }
   if (editingCatId) {
-    for (var i = 0; i < state.categories.length; i++) {
-      if (state.categories[i].id === editingCatId) {
-        state.categories[i].name = name;
-        state.categories[i].color = selectedColor;
-        break;
-      }
-    }
+    for (var i = 0; i < state.categories.length; i++) { if (state.categories[i].id === editingCatId) { state.categories[i].name = name; state.categories[i].color = selectedColor; break; } }
     toast('Категория обновлена');
   } else {
     state.categories.push({ id: -Date.now(), name: name, color: selectedColor, sort_order: state.categories.length });
@@ -1548,11 +1301,9 @@ function toggleNotif() {
 }
 
 function testNotif() {
-  if (NativeNotifications) {
-    NativeNotifications.schedule({ notifications: [{ id: 999999, title: '🔔 Тест', body: 'Уведомления работают!', schedule: { at: new Date(Date.now() + 5000) }, autoCancel: true }] }).then(function() { toast('Тест через 5 секунд'); });
-  } else if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('🔔 Тест', { body: 'Уведомления работают!' });
-  } else toast('Сначала включите уведомления');
+  if (NativeNotifications) { NativeNotifications.schedule({ notifications: [{ id: 999999, title: '🔔 Тест', body: 'Уведомления работают!', schedule: { at: new Date(Date.now() + 5000) }, autoCancel: true }] }).then(function() { toast('Тест через 5 секунд'); }); }
+  else if ('Notification' in window && Notification.permission === 'granted') { new Notification('🔔 Тест', { body: 'Уведомления работают!' }); }
+  else toast('Сначала включите уведомления');
 }
 
 function resetData() {
@@ -1572,23 +1323,19 @@ function openTagManager() {
   selectedTagColor = '#58a6ff';
   setTimeout(function() { renderTagManager(); openModal('tagManagerModal'); }, 300);
 }
+
 function renderTagManager() {
   var tags = getAllTags();
   var html = '';
-  for (var i = 0; i < tags.length; i++) {
-    var t = tags[i];
-    html += '<div class="tag-manager-item"><div class="tag-color" style="background:' + t.color + '"></div><div class="tag-name">' + esc(t.name) + '</div><button class="delete" onclick="deleteTag(\'' + t.id + '\')">✕</button></div>';
-  }
+  for (var i = 0; i < tags.length; i++) { var t = tags[i]; html += '<div class="tag-manager-item"><div class="tag-color" style="background:' + t.color + '"></div><div class="tag-name">' + esc(t.name) + '</div><button class="delete" onclick="deleteTag(\'' + t.id + '\')">✕</button></div>'; }
   document.getElementById('tagManagerList').innerHTML = html;
   var colorHtml = '';
-  for (var i = 0; i < COLORS.length; i++) {
-    var c = COLORS[i];
-    var sel = c === selectedTagColor ? 'selected' : '';
-    colorHtml += '<div class="color-option ' + sel + '" style="background:' + c + '; width:28px; height:28px" onclick="selectTagColor(\'' + c + '\')"></div>';
-  }
+  for (var i = 0; i < COLORS.length; i++) { var c = COLORS[i]; var sel = c === selectedTagColor ? 'selected' : ''; colorHtml += '<div class="color-option ' + sel + '" style="background:' + c + '; width:28px; height:28px" onclick="selectTagColor(\'' + c + '\')"></div>'; }
   document.getElementById('tagColorPicker').innerHTML = colorHtml;
 }
+
 function selectTagColor(c) { selectedTagColor = c; renderTagManager(); }
+
 function addTag() {
   var name = document.getElementById('newTagName').value.trim();
   if (!name) { toast('Введите название'); return; }
@@ -1599,6 +1346,7 @@ function addTag() {
   renderTagManager();
   toast('Метка создана');
 }
+
 function deleteTag(id) {
   if (!confirm('Удалить метку?')) return;
   state.tags = state.tags.filter(function(t) { return t.id !== id; });
@@ -1661,6 +1409,7 @@ function scheduleNotif() {
     }
   }
 }
+
 function sendBrowserNotif(t) {
   if (!state.settings.notif) return;
   var cat = null;
@@ -1670,6 +1419,7 @@ function sendBrowserNotif(t) {
   saveLocalState();
   if (state.settings.sound) playSound();
 }
+
 function playSound() {
   try {
     var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1695,10 +1445,8 @@ try {
   render();
   scheduleNotif();
   loadCartList();
-  cartRefreshTimer = setInterval(function() {
-    if (currentCartList) loadCartItems().then(renderCartItems);
-  }, 10000);
-} catch(e) { 
+  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems().then(renderCartItems); }, 5000);
+} catch(e) {
   showError('Критическая ошибка: ' + e.message);
   console.error(e);
 }
