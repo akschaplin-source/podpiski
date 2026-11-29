@@ -57,6 +57,11 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .task-tag{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:500}
 .cart-item{border-left:4px solid var(--cart);display:flex;align-items:center;gap:12px}
+.cart-item.checked{opacity:0.5}
+.cart-item.checked .cart-name{text-decoration:line-through}
+.cart-check{width:24px;height:24px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.cart-check.checked{background:var(--cart);border-color:var(--cart)}
+.cart-check.checked::after{content:'✓';color:white;font-size:14px;font-weight:700}
 .cart-info{flex:1;min-width:0}
 .cart-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cart-qty{font-size:12px;color:var(--text2);margin-top:2px}
@@ -148,14 +153,11 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .nav-dots{display:flex;justify-content:center;gap:8px;padding:8px;background:var(--bg2);border-top:1px solid var(--border)}
 .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all 0.3s}
 .nav-dot.active{background:var(--accent);width:24px;border-radius:4px}
-.backup-btns{display:flex;gap:10px;margin-top:12px}
-.backup-btns button{flex:1;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;font-size:13px}
 .cart-input{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px}
 .cart-input:focus{border-color:var(--cart);outline:none}
 .cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
 .cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
 .cart-btn-secondary{background:var(--bg3);color:var(--text)}
-.backup-textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-family:monospace;font-size:11px;min-height:200px;resize:vertical;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -284,12 +286,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div class="setting-row"><div><div class="setting-label">☁️ Автоматический бэкап</div><div class="setting-desc" id="backupStatus">Сохранение активно</div></div></div>
-      <div class="backup-btns">
-        <button class="btn-primary" onclick="exportBackup()">📤 Экспорт</button>
-        <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Импорт</button>
-        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
-      </div>
       <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
@@ -329,24 +325,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
   </div>
 </div>
 
-<div class="modal" id="backupModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-header">
-      <div class="modal-title">Резервная копия</div>
-      <button class="modal-close" onclick="closeModal('backupModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div id="backupInfo" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
-      <textarea class="backup-textarea" id="backupText" readonly></textarea>
-      <div class="modal-actions" style="padding:0;border:none">
-        <button class="btn-primary" onclick="copyBackup()">📋 Копировать</button>
-        <button class="btn-secondary" onclick="shareBackup()">📤 Сохранить</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -354,12 +332,8 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
-console.log('=== TASKFLOW START ===');
-console.log('URL:', SUPABASE_URL);
-
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
-var BACKUP_KEY = 'taskflow_backup';
 var state;
 var userId = null;
 var currentFilter = 'all';
@@ -395,11 +369,8 @@ function initNativeNotifications() {
   try {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
       NativeNotifications = window.Capacitor.Plugins.LocalNotifications;
-      console.log('✅ NativeNotifications инициализирован');
-    } else {
-      console.log('⚠️ Capacitor LocalNotifications не найден');
     }
-  } catch(e) { console.error('Init notif error:', e); }
+  } catch(e) {}
 }
 
 function getNotifId(task) {
@@ -433,49 +404,99 @@ function loadLocalState() {
 }
 
 function saveLocalState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ===== SUPABASE SYNC FOR TASKS =====
+async function loadFromSupabase() {
   try {
-    var json = JSON.stringify(state);
-    localStorage.setItem(STORAGE_KEY, json);
-    localStorage.setItem(BACKUP_KEY, json);
-  } catch(e) { console.error('Save error:', e); }
+    var tasksUrl = SUPABASE_URL + '/rest/v1/tasks?select=*&user_id=eq.' + userId + '&order=created_at.desc';
+    var tasksRes = await fetch(tasksUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (tasksRes.ok) {
+      var tasks = await tasksRes.json();
+      state.tasks = tasks.map(function(t) {
+        return {
+          id: t.id, title: t.title, desc: t.description || t.desc || '',
+          category_id: t.category_id, priority: t.priority || 'medium',
+          due: t.due, completed: t.completed || false,
+          tags: t.tags || [], comments: t.comments || [],
+          notified: t.notified || false, created_at: t.created_at
+        };
+      });
+    }
+    
+    var catsUrl = SUPABASE_URL + '/rest/v1/categories?select=*&user_id=eq.' + userId + '&order=sort_order.asc';
+    var catsRes = await fetch(catsUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (catsRes.ok) state.categories = await catsRes.json();
+    
+    var tagsUrl = SUPABASE_URL + '/rest/v1/tags?select=*&user_id=eq.' + userId;
+    var tagsRes = await fetch(tagsUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (tagsRes.ok) {
+      var tags = await tagsRes.json();
+      if (tags.length > 0) state.tags = tags;
+    }
+    
+    saveLocalState();
+  } catch(e) { console.error('Load error:', e); }
 }
 
-function exportBackup() {
+async function saveTaskToSupabase(task) {
   try {
-    var data = JSON.stringify(state, null, 2);
-    document.getElementById('backupText').value = data;
-    document.getElementById('backupInfo').innerHTML = 'Размер: ' + data.length + ' байт<br>💾 Автосохранение активно';
-    openModal('backupModal');
-  } catch(e) { toast('❌ Ошибка: ' + e.message); }
+    var url = SUPABASE_URL + '/rest/v1/tasks?id=eq.' + task.id;
+    await fetch(url, {
+      method: 'PATCH',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: task.title, description: task.desc, category_id: task.category_id,
+        priority: task.priority, due: task.due, completed: task.completed,
+        tags: task.tags, comments: task.comments, notified: task.notified
+      })
+    });
+  } catch(e) {}
 }
 
-function copyBackup() {
-  var text = document.getElementById('backupText').value;
-  navigator.clipboard.writeText(text).then(function() { toast('✅ Скопировано'); }).catch(function() {
-    var ta = document.getElementById('backupText'); ta.select();
-    try { document.execCommand('copy'); toast('✅ Скопировано'); } catch(e) { toast('❌ Не удалось'); }
-  });
+async function deleteTaskFromSupabase(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tasks?id=eq.' + id, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
 }
 
-function shareBackup() {
-  var text = document.getElementById('backupText').value;
-  if (navigator.share) { navigator.share({ title: 'TaskFlow Backup', text: text }).catch(function() {}); }
-  else { copyBackup(); }
+async function saveCategoryToSupabase(cat) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/categories', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: cat.id, user_id: userId, name: cat.name, color: cat.color, sort_order: cat.sort_order || 0 })
+    });
+  } catch(e) {}
 }
 
-function importBackup(event) {
-  var file = event.target.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      var data = JSON.parse(e.target.result);
-      if (data.tasks && data.categories) { state = data; saveLocalState(); render(); toast('✅ Импорт'); }
-      else { toast('❌ Неверный формат'); }
-    } catch(err) { toast('❌ Ошибка чтения'); }
-  };
-  reader.readAsText(file);
-  event.target.value = '';
+async function deleteCategoryFromSupabase(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/categories?id=eq.' + id, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
+}
+
+async function saveTagToSupabase(tag) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tags', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: tag.id, user_id: userId, name: tag.name, color: tag.color })
+    });
+  } catch(e) {}
+}
+
+async function deleteTagFromSupabase(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tags?id=eq.' + id, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
 }
 
 // ===== CART =====
@@ -492,38 +513,26 @@ async function loadCartList() {
   try {
     var savedCartId = localStorage.getItem('taskflow_cart_list_id');
     if (!savedCartId) { renderCartJoin(); return; }
-    
-    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*&id=eq.' + savedCartId;
-    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-    
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&id=eq.' + savedCartId, { 
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
     if (!res.ok) { renderCartJoin(); return; }
-    
     var data = await res.json();
     if (!data || data.length === 0) { localStorage.removeItem('taskflow_cart_list_id'); renderCartJoin(); return; }
-    
     currentCartList = data[0];
     renderCartActive();
     await loadCartItems();
-  } catch(e) { console.error('Load cart error:', e); renderCartJoin(); }
+  } catch(e) { renderCartJoin(); }
 }
 
 async function loadCartItems() {
   try {
     if (!currentCartList) return;
-    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
-    console.log('📥 GET:', url);
-    var res = await fetch(url, { 
-      headers: { 
-        'apikey': SUPABASE_KEY, 
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Cache-Control': 'no-cache'
-      } 
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc', { 
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Cache-Control': 'no-cache' } 
     });
-    console.log('📥 Ответ:', res.status);
     if (!res.ok) return;
     var newData = await res.json();
-    console.log('📦 Товаров:', newData.length);
-    
     newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
     
     if (lastCartSnapshot !== null) {
@@ -534,7 +543,7 @@ async function loadCartItems() {
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     renderCartItems();
-  } catch(e) { console.error('Load error:', e); }
+  } catch(e) {}
 }
 
 function compareCartStates(oldItems, newItems) {
@@ -543,7 +552,12 @@ function compareCartStates(oldItems, newItems) {
   for (var i = 0; i < oldItems.length; i++) oldMap[oldItems[i].id] = oldItems[i];
   for (var i = 0; i < newItems.length; i++) newMap[newItems[i].id] = newItems[i];
   for (var id in oldMap) { if (!newMap[id]) changes.push({ type: 'delete', item: oldMap[id] }); }
-  for (var id in newMap) { if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] }); }
+  for (var id in newMap) {
+    if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] });
+    else if (oldMap[id].checked !== newMap[id].checked) {
+      changes.push({ type: newMap[id].checked ? 'checked' : 'unchecked', item: newMap[id] });
+    }
+  }
   return changes;
 }
 
@@ -553,6 +567,8 @@ function notifyCartChanges(changes) {
     var c = changes[i];
     if (c.type === 'add') messages.push('➕ ' + c.item.name);
     else if (c.type === 'delete') messages.push('🗑 ' + c.item.name);
+    else if (c.type === 'checked') messages.push('✅ Куплено: ' + c.item.name);
+    else if (c.type === 'unchecked') messages.push('↩️ ' + c.item.name);
   }
   for (var i = 0; i < messages.length; i++) toast(messages[i], true);
   playSound();
@@ -575,30 +591,22 @@ async function createCartList(name) {
   try {
     if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
-    
-    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*';
-    var res = await fetch(url, {
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
       body: JSON.stringify({ name: name, invite_code: code })
     });
-    
     if (!res.ok) { toast('❌ Ошибка'); return; }
-    
     var data = await res.json();
     var list = data[0];
-    
     await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'owner' })
     });
-    
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
-    cartItems = [];
-    lastCartSnapshot = [];
-    deletedItemIds.clear();
+    cartItems = []; lastCartSnapshot = []; deletedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Корзина! Код: ' + code);
@@ -608,26 +616,21 @@ async function createCartList(name) {
 async function joinCartList(code) {
   try {
     if (!code) { toast('Введите код'); return; }
-    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*&invite_code=eq.' + code.toUpperCase().trim();
-    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-    
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&invite_code=eq.' + code.toUpperCase().trim(), { 
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
     if (!res.ok) { toast('❌ Ошибка'); return; }
-    
     var data = await res.json();
     if (!data || data.length === 0) { toast('❌ Корзина не найдена'); return; }
-    
     var list = data[0];
-    
     await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
       body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'member' })
     });
-    
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
-    lastCartSnapshot = null;
-    deletedItemIds.clear();
+    lastCartSnapshot = null; deletedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Подключились к ' + list.name);
@@ -639,11 +642,9 @@ async function leaveCartList() {
     if (!currentCartList) return;
     if (!confirm('Выйти из "' + currentCartList.name + '"?')) return;
     await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members?list_id=eq.' + currentCartList.id + '&user_id=eq.' + userId, { 
-      method: 'DELETE', 
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
     });
-    currentCartList = null; cartItems = []; lastCartSnapshot = null;
-    deletedItemIds.clear();
+    currentCartList = null; cartItems = []; lastCartSnapshot = null; deletedItemIds.clear();
     localStorage.removeItem('taskflow_cart_list_id');
     renderCartJoin();
     toast('Вы вышли из корзины');
@@ -658,104 +659,70 @@ async function addCartItem() {
     if (!currentCartList) { toast('❌ Нет корзины'); return; }
     var name = nameInput.value.trim();
     if (!name) { toast('Введите название'); return; }
-    
-    var item = { 
-      list_id: currentCartList.id, 
-      name: name, 
-      quantity: qtyInput.value || '1', 
-      unit: unitInput.value || 'шт', 
-      added_by: userId 
-    };
-    
-    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*';
-    console.log('➕ POST:', url, item);
-    
-    var res = await fetch(url, {
+    var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', checked: false, added_by: userId };
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*', {
       method: 'POST',
-      headers: { 
-        'apikey': SUPABASE_KEY, 
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation'
-      },
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
       body: JSON.stringify(item)
     });
-    
-    console.log('➕ Ответ:', res.status);
-    
-    if (!res.ok) {
-      var err = await res.text();
-      console.error('❌ Ошибка:', err);
-      toast('❌ Ошибка: ' + res.status);
-      return;
-    }
-    
+    if (!res.ok) { toast('❌ Ошибка: ' + res.status); return; }
     var data = await res.json();
-    console.log('✅ Добавлено:', data);
-    
     if (data && data[0]) {
       cartItems.push(data[0]);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
       toast('✅ ' + name);
     }
+    nameInput.value = ''; qtyInput.value = '1';
+  } catch(e) { toast('❌ ' + e.message); }
+}
+
+async function toggleCartItem(id) {
+  try {
+    var item = null;
+    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { item = cartItems[i]; break; } }
+    if (!item) return;
     
-    nameInput.value = '';
-    qtyInput.value = '1';
-  } catch(e) { console.error('Add error:', e); toast('❌ ' + e.message); }
+    // Меняем локально
+    item.checked = !item.checked;
+    renderCartItems();
+    
+    // Отправляем на сервер
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, {
+      method: 'PATCH',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: JSON.stringify({ checked: item.checked })
+    });
+    
+    if (!res.ok) {
+      // Откат при ошибке
+      item.checked = !item.checked;
+      renderCartItems();
+      toast('❌ Ошибка');
+      return;
+    }
+    
+    // Обновляем снимок чтобы polling не увидел изменение как "чужое"
+    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    toast(item.checked ? '✅ Куплено: ' + item.name : '↩️ ' + item.name);
+  } catch(e) { toast('❌ ' + e.message); }
 }
 
 async function deleteCartItem(id) {
   try {
-    var deletedItem = null;
-    var deletedIndex = -1;
-    for (var i = 0; i < cartItems.length; i++) { 
-      if (cartItems[i].id === id) { 
-        deletedItem = cartItems[i]; 
-        deletedIndex = i; 
-        break; 
-      } 
-    }
-    if (!deletedItem) {
-      console.error('❌ Товар не найден:', id);
-      return;
-    }
-    
-    console.log('🗑 Удаляем:', deletedItem.name, 'ID:', id);
-    
-    var url = SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id;
-    console.log('📤 DELETE URL:', url);
-    
-    var res = await fetch(url, { 
-      method: 'DELETE', 
-      headers: { 
-        'apikey': SUPABASE_KEY, 
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Prefer': 'return=representation'
-      }
+    var deletedItem = null, deletedIndex = -1;
+    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; } }
+    if (!deletedItem) return;
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=representation' } 
     });
-    
-    console.log('📥 DELETE ответ:', res.status, res.statusText);
-    
-    if (!res.ok) {
-      var errText = await res.text();
-      console.error('❌ DELETE ошибка:', errText);
-      toast('❌ Ошибка удаления: ' + res.status);
-      return;
-    }
-    
+    if (!res.ok) { toast('❌ Ошибка удаления'); return; }
     deletedItemIds.add(id);
     cartItems.splice(deletedIndex, 1);
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     renderCartItems();
-    
-    console.log('✅ Удалено успешно');
     toast('🗑 ' + deletedItem.name);
-    
-  } catch(e) { 
-    console.error('❌ Delete error:', e);
-    toast('❌ ' + e.message); 
-  }
+  } catch(e) { toast('❌ ' + e.message); }
 }
 
 function renderCartJoin() {
@@ -801,10 +768,16 @@ function renderCartItems() {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
     return;
   }
+  // Сортировка: сначала некупленные, потом купленные
+  var sorted = cartItems.slice().sort(function(a, b) { 
+    if (a.checked !== b.checked) return a.checked ? 1 : -1; 
+    return 0; 
+  });
   var html = '';
-  for (var i = 0; i < cartItems.length; i++) {
-    var item = cartItems[i];
-    html += '<div class="cart-item">' +
+  for (var i = 0; i < sorted.length; i++) {
+    var item = sorted[i];
+    html += '<div class="cart-item' + (item.checked ? ' checked' : '') + '">' +
+      '<div class="cart-check' + (item.checked ? ' checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
       '<div class="cart-info"><div class="cart-name">' + esc(item.name) + '</div><div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div></div>' +
       '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button></div>';
   }
@@ -923,6 +896,7 @@ function moveCategory(idx, dir) {
   var arr = state.categories;
   var tmp = arr[idx]; arr[idx] = arr[newIdx]; arr[newIdx] = tmp;
   saveLocalState();
+  saveCategoryToSupabase(arr[idx]);
   renderCategories();
 }
 
@@ -930,15 +904,12 @@ function renderTasks() {
   var list = document.getElementById('taskList');
   var filtered = [];
   for (var i = 0; i < state.tasks.length; i++) filtered.push(state.tasks[i]);
-
   if (currentFilter === 'active') filtered = filtered.filter(function(t) { return !t.completed; });
   else if (currentFilter === 'finished') filtered = filtered.filter(function(t) { return t.completed; });
   else if (currentFilter === 'overdue') { var now = new Date(); filtered = filtered.filter(function(t) { return !t.completed && t.due && new Date(t.due) < now; }); }
   else if (currentFilter === 'category' && currentCategoryId) filtered = filtered.filter(function(t) { return t.category_id === currentCategoryId; });
-
   var query = document.getElementById('searchInput').value.toLowerCase();
   if (query) filtered = filtered.filter(function(t) { return t.title.toLowerCase().indexOf(query) !== -1 || (t.desc && t.desc.toLowerCase().indexOf(query) !== -1); });
-
   filtered.sort(function(a, b) {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
     var pa = { high: 0, medium: 1, low: 2 }[a.priority] || 1;
@@ -947,9 +918,7 @@ function renderTasks() {
     if (a.due && b.due) return new Date(a.due) - new Date(b.due);
     return b.created_at ? new Date(b.created_at) - new Date(a.created_at) : 0;
   });
-
   if (filtered.length === 0) { list.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>Нет задач</div></div>'; return; }
-
   var html = '';
   for (var i = 0; i < filtered.length; i++) {
     var task = filtered[i];
@@ -1060,27 +1029,27 @@ function saveTask() {
     due: document.getElementById('fDue').value || null,
     tags: selectedTags.slice()
   };
-
   if (editingTaskId) {
     for (var i = 0; i < state.tasks.length; i++) {
       if (state.tasks[i].id === editingTaskId) {
         var t = state.tasks[i];
         t.title = data.title; t.desc = data.desc; t.category_id = data.category_id;
-        t.priority = data.priority; t.due = data.due; t.tags = data.tags;
-        t.notified = false;
+        t.priority = data.priority; t.due = data.due; t.tags = data.tags; t.notified = false;
+        saveTaskToSupabase(t);
         break;
       }
     }
     toast('Задача обновлена');
   } else {
-    state.tasks.push({
+    var newTask = {
       id: Date.now(), title: data.title, desc: data.desc, category_id: data.category_id,
       priority: data.priority, due: data.due, tags: data.tags,
       completed: false, created_at: new Date().toISOString(), comments: [], notified: false
-    });
+    };
+    state.tasks.push(newTask);
+    saveTaskToSupabase(newTask);
     toast('Задача создана');
   }
-
   saveLocalState();
   closeModal('taskModal');
   render();
@@ -1091,7 +1060,10 @@ function toggleTask(id) {
   for (var i = 0; i < state.tasks.length; i++) {
     if (state.tasks[i].id === id) {
       state.tasks[i].completed = !state.tasks[i].completed;
-      saveLocalState(); render(); scheduleNotif();
+      saveLocalState();
+      saveTaskToSupabase(state.tasks[i]);
+      render();
+      scheduleNotif();
       break;
     }
   }
@@ -1135,7 +1107,11 @@ function addComment() {
   if (!t) return;
   if (!t.comments) t.comments = [];
   t.comments.push({ author_name: 'Вы', text: text, created_at: new Date().toISOString() });
-  saveLocalState(); input.value = ''; openDetail(editingTaskId); renderTasks();
+  saveLocalState();
+  saveTaskToSupabase(t);
+  input.value = '';
+  openDetail(editingTaskId);
+  renderTasks();
 }
 
 function editTask() {
@@ -1158,9 +1134,15 @@ function editTask() {
 function deleteTask() {
   if (!confirm('Удалить задачу?')) return;
   var newTasks = [];
-  for (var i = 0; i < state.tasks.length; i++) { if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]); }
+  for (var i = 0; i < state.tasks.length; i++) { 
+    if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]);
+    else deleteTaskFromSupabase(state.tasks[i].id);
+  }
   state.tasks = newTasks;
-  saveLocalState(); closeModal('detailModal'); render(); scheduleNotif();
+  saveLocalState();
+  closeModal('detailModal');
+  render();
+  scheduleNotif();
   toast('Задача удалена');
 }
 
@@ -1197,23 +1179,37 @@ function saveCategory() {
   var name = document.getElementById('catName').value.trim();
   if (!name) { toast('Введите название'); return; }
   if (editingCatId) {
-    for (var i = 0; i < state.categories.length; i++) { if (state.categories[i].id === editingCatId) { state.categories[i].name = name; state.categories[i].color = selectedColor; break; } }
+    for (var i = 0; i < state.categories.length; i++) { 
+      if (state.categories[i].id === editingCatId) { 
+        state.categories[i].name = name; state.categories[i].color = selectedColor;
+        saveCategoryToSupabase(state.categories[i]);
+        break; 
+      } 
+    }
     toast('Категория обновлена');
   } else {
-    state.categories.push({ id: -Date.now(), name: name, color: selectedColor, sort_order: state.categories.length });
+    var newCat = { id: -Date.now(), name: name, color: selectedColor, sort_order: state.categories.length, user_id: userId };
+    state.categories.push(newCat);
+    saveCategoryToSupabase(newCat);
     toast('Категория создана');
   }
-  saveLocalState(); closeModal('categoryModal'); render();
+  saveLocalState();
+  closeModal('categoryModal');
+  render();
 }
 
 function deleteCategory(id) {
   if (!confirm('Удалить категорию?')) return;
   var newCats = [];
-  for (var i = 0; i < state.categories.length; i++) { if (state.categories[i].id !== id) newCats.push(state.categories[i]); }
+  for (var i = 0; i < state.categories.length; i++) { 
+    if (state.categories[i].id !== id) newCats.push(state.categories[i]);
+    else deleteCategoryFromSupabase(id);
+  }
   state.categories = newCats;
   for (var i = 0; i < state.tasks.length; i++) { if (state.tasks[i].category_id === id) state.tasks[i].category_id = null; }
   if (currentCategoryId === id) { currentFilter = 'all'; currentCategoryId = null; }
-  saveLocalState(); render();
+  saveLocalState();
+  render();
   toast('Категория удалена');
 }
 
@@ -1224,16 +1220,12 @@ function applySettings() {
   document.getElementById('soundToggle').classList.toggle('on', state.settings.sound);
   document.getElementById('notifToggle').classList.toggle('on', state.settings.notif);
   var notifDesc = document.getElementById('notifDesc');
-  if (NativeNotifications) notifDesc.textContent = state.settings.notif ? '✅ Нативные уведомления активны' : '⚠️ Нативные уведомления (нажмите для включения)';
+  if (NativeNotifications) notifDesc.textContent = state.settings.notif ? '✅ Нативные уведомления' : '⚠️ Нажмите для включения';
   else if ('Notification' in window) {
-    if (Notification.permission === 'denied') notifDesc.textContent = '❌ Уведомления заблокированы';
-    else if (Notification.permission === 'granted') notifDesc.textContent = '✅ Уведомления включены';
+    if (Notification.permission === 'denied') notifDesc.textContent = '❌ Заблокированы';
+    else if (Notification.permission === 'granted') notifDesc.textContent = '✅ Включены';
     else notifDesc.textContent = '⚠️ Нажмите для включения';
   } else notifDesc.textContent = '❌ Не поддерживаются';
-  
-  var backupStatus = document.getElementById('backupStatus');
-  if (backupStatus) backupStatus.textContent = '💾 Автосохранение активно';
-  
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = state.settings.theme === 'dark' ? '#0d1117' : '#f6f8fa';
 }
@@ -1241,35 +1233,36 @@ function toggleTheme() { state.settings.theme = state.settings.theme === 'dark' 
 function toggleSound() { state.settings.sound = !state.settings.sound; saveLocalState(); applySettings(); if (state.settings.sound) playSound(); }
 
 function toggleNotif() {
-  if (state.settings.notif) { state.settings.notif = false; saveLocalState(); applySettings(); scheduleNotif(); toast('Уведомления выключены'); return; }
+  if (state.settings.notif) { state.settings.notif = false; saveLocalState(); applySettings(); scheduleNotif(); toast('Выключены'); return; }
   if (NativeNotifications) {
     NativeNotifications.checkPermissions().then(function(status) {
-      if (status.display === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Push-уведомления включены'); }
-      else { NativeNotifications.requestPermissions().then(function(s) { if (s.display === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Push-уведомления включены'); } else toast('❌ Разрешите в настройках Android'); }); }
-    }).catch(function(e) { toast('❌ Ошибка: ' + e.message); });
+      if (status.display === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Включены'); }
+      else { NativeNotifications.requestPermissions().then(function(s) { if (s.display === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Включены'); } else toast('❌ Разрешите в настройках'); }); }
+    }).catch(function(e) { toast('❌ ' + e.message); });
     return;
   }
   if ('Notification' in window) {
-    if (Notification.permission === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Уведомления включены'); return; }
-    Notification.requestPermission().then(function(p) { if (p === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Уведомления включены'); } else toast('❌ Разрешение отклонено'); });
+    if (Notification.permission === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Включены'); return; }
+    Notification.requestPermission().then(function(p) { if (p === 'granted') { state.settings.notif = true; saveLocalState(); applySettings(); scheduleNotif(); toast('✅ Включены'); } });
     return;
   }
-  toast('❌ Уведомления не поддерживаются');
+  toast('❌ Не поддерживаются');
 }
 
 function testNotif() {
-  if (NativeNotifications) { NativeNotifications.schedule({ notifications: [{ id: 999999, title: '🔔 Тест', body: 'Уведомления работают!', schedule: { at: new Date(Date.now() + 5000) }, autoCancel: true }] }).then(function() { toast('Тест через 5 секунд'); }); }
-  else if ('Notification' in window && Notification.permission === 'granted') { new Notification('🔔 Тест', { body: 'Уведомления работают!' }); }
+  if (NativeNotifications) { NativeNotifications.schedule({ notifications: [{ id: 999999, title: '🔔 Тест', body: 'Работает!', schedule: { at: new Date(Date.now() + 5000) }, autoCancel: true }] }).then(function() { toast('Тест через 5 сек'); }); }
+  else if ('Notification' in window && Notification.permission === 'granted') { new Notification('🔔 Тест', { body: 'Работает!' }); }
   else toast('Сначала включите уведомления');
 }
 
 function resetData() {
   if (!confirm('Удалить ВСЕ данные?')) return;
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(BACKUP_KEY);
   state = loadLocalState();
   currentFilter = 'all'; currentCategoryId = null;
-  closeModal('settingsModal'); render(); scheduleNotif();
+  closeModal('settingsModal');
+  render();
+  scheduleNotif();
   toast('Данные сброшены');
 }
 
@@ -1295,8 +1288,12 @@ function addTag() {
   var name = document.getElementById('newTagName').value.trim();
   if (!name) { toast('Введите название'); return; }
   var id = 'tag_' + Date.now();
-  state.tags.push({ id: id, name: name, color: selectedTagColor });
-  saveLocalState(); document.getElementById('newTagName').value = ''; renderTagManager();
+  var newTag = { id: id, name: name, color: selectedTagColor, user_id: userId };
+  state.tags.push(newTag);
+  saveTagToSupabase(newTag);
+  saveLocalState();
+  document.getElementById('newTagName').value = '';
+  renderTagManager();
   toast('Метка создана');
 }
 
@@ -1309,7 +1306,10 @@ function deleteTag(id) {
       state.tasks[i].tags = tagsArr.filter(function(tid) { return tid !== id; });
     }
   }
-  saveLocalState(); renderTagManager(); renderTasks();
+  deleteTagFromSupabase(id);
+  saveLocalState();
+  renderTagManager();
+  renderTasks();
   toast('Метка удалена');
 }
 
@@ -1395,6 +1395,7 @@ try {
   scheduleNotif();
   updateFabVisibility();
   loadCartList();
+  loadFromSupabase().then(function() { render(); });
   cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
