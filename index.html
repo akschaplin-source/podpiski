@@ -215,7 +215,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
   </div>
 </div>
 
-<!-- FAB только для панели задач -->
 <button class="fab" id="taskFab" onclick="openTaskModal()">+</button>
 
 <div class="modal" id="taskModal">
@@ -294,7 +293,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div class="setting-row"><div><div class="setting-label">☁️ Автоматический бэкап</div><div class="setting-desc" id="backupStatus">Сохранение на устройство активно</div></div></div>
+      <div class="setting-row"><div><div class="setting-label">☁️ Автоматический бэкап</div><div class="setting-desc" id="backupStatus">Сохранение активно</div></div></div>
       <div class="backup-btns">
         <button class="btn-primary" onclick="exportBackup()">📤 Экспорт</button>
         <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Импорт</button>
@@ -464,23 +463,6 @@ var supabase = {
   }
 };
 
-// ===== CAPACITOR FILESYSTEM (для автобэкапа) =====
-var NativeFS = null;
-var NativeNotifications = null;
-
-function initNativePlugins() {
-  try {
-    if (window.Capacitor && window.Capacitor.Plugins) {
-      if (window.Capacitor.Plugins.LocalNotifications) {
-        NativeNotifications = window.Capacitor.Plugins.LocalNotifications;
-      }
-      if (window.Capacitor.Plugins.Filesystem) {
-        NativeFS = window.Capacitor.Plugins.Filesystem;
-      }
-    }
-  } catch(e) { console.error('Plugin init error:', e); }
-}
-
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
 var BACKUP_KEY = 'taskflow_backup';
@@ -497,6 +479,7 @@ var calDate = new Date();
 var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
+var NativeNotifications = null;
 var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
@@ -545,56 +528,20 @@ function loadLocalState() {
   return { tasks: [], categories: [], tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)), settings: { theme: 'dark', sound: true, notif: false } };
 }
 
-// ===== АВТОМАТИЧЕСКИЙ БЭКАП =====
 function saveLocalState() {
   try {
     var json = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, json);
-    // Дублируем в отдельный ключ как бэкап
     localStorage.setItem(BACKUP_KEY, json);
-    // Сохраняем на устройство через Capacitor Filesystem
-    saveToDeviceBackup(json);
   } catch(e) { console.error('Save error:', e); }
 }
 
-async function saveToDeviceBackup(json) {
-  if (!NativeFS) return;
-  try {
-    await NativeFS.writeFile({
-      path: 'taskflow_backup.json',
-      data: json,
-      directory: NativeFS.Directories ? NativeFS.Directories.DOCUMENTS : 'DOCUMENTS',
-      recursive: true
-    });
-    console.log('✅ Бэкап сохранён на устройство');
-  } catch(e) {
-    console.error('Filesystem backup error:', e);
-  }
-}
-
-// Восстановление из бэкапа если основной ключ пуст
-function tryRestoreFromBackup() {
-  try {
-    var main = localStorage.getItem(STORAGE_KEY);
-    if (main) return false;
-    var backup = localStorage.getItem(BACKUP_KEY);
-    if (backup) {
-      localStorage.setItem(STORAGE_KEY, backup);
-      toast('♻️ Данные восстановлены из бэкапа');
-      return true;
-    }
-  } catch(e) {}
-  return false;
-}
-
-// ===== BACKUP UI =====
+// ===== BACKUP =====
 function exportBackup() {
   try {
     var data = JSON.stringify(state, null, 2);
     document.getElementById('backupText').value = data;
-    var info = 'Размер: ' + data.length + ' байт<br>';
-    info += NativeFS ? '☁️ Автоматически сохраняется в Documents/taskflow_backup.json' : '📱 Сохраняется в памяти устройства';
-    document.getElementById('backupInfo').innerHTML = info;
+    document.getElementById('backupInfo').innerHTML = 'Размер: ' + data.length + ' байт<br>💾 Автосохранение в памяти устройства активно';
     openModal('backupModal');
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
@@ -606,7 +553,7 @@ function copyBackup() {
   }).catch(function() {
     var ta = document.getElementById('backupText');
     ta.select();
-    try { document.execCommand('copy'); toast('✅ Скопировано'); } catch(e) { toast('❌ Не удалось скопировать'); }
+    try { document.execCommand('copy'); toast('✅ Скопировано'); } catch(e) { toast('❌ Не удалось'); }
   });
 }
 
@@ -614,11 +561,6 @@ function shareBackup() {
   var text = document.getElementById('backupText').value;
   if (navigator.share) {
     navigator.share({ title: 'TaskFlow Backup', text: text }).catch(function() {});
-  } else if (NativeFS) {
-    // Сохраняем в файл и показываем путь
-    saveToDeviceBackup(text).then(function() {
-      toast('✅ Файл сохранён в Documents/taskflow_backup.json');
-    });
   } else {
     copyBackup();
   }
@@ -688,24 +630,23 @@ async function loadCartItems() {
   try {
     if (!currentCartList) return;
     setCartStatus('🔄 Обновление...', 'loading');
-    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc&_t=' + Date.now();
+    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
     var res = await fetch(url, { 
-      cache: 'no-store',
       headers: { 
         'apikey': SUPABASE_KEY, 
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Cache-Control': 'no-cache, no-store, must-revalidate'
+        'Authorization': 'Bearer ' + SUPABASE_KEY
       } 
     });
     
     if (!res.ok) {
-      setCartStatus('❌ Ошибка загрузки: ' + res.status, 'error');
+      setCartStatus('❌ Ошибка: ' + res.status, 'error');
       return;
     }
     
     var newData = await res.json();
+    console.log('Cart loaded:', newData.length, 'items');
     
-    // Сравниваем с предыдущим снимком
+    // Сравниваем с предыдущим снимком для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
       if (changes.length > 0) {
@@ -713,10 +654,11 @@ async function loadCartItems() {
       }
     }
     
+    // Всегда обновляем локальные данные из сервера
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     
-    setCartStatus('✅ Обновлено ' + new Date().toLocaleTimeString('ru-RU') + ' | Товаров: ' + newData.length, 'ok');
+    setCartStatus('✅ Товаров: ' + newData.length, 'ok');
     renderCartItems();
   } catch(e) {
     console.error('Load items error:', e);
@@ -856,18 +798,21 @@ async function addCartItem() {
       return; 
     }
     
-    // Сразу добавляем в локальный список
-    cartItems.push(result.data);
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    renderCartItems();
+    // Добавляем в локальный список
+    if (result.data) {
+      cartItems.push(result.data);
+      lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+      renderCartItems();
+      setCartStatus('✅ Добавлено: ' + name + ' (всего: ' + cartItems.length + ')', 'ok');
+      toast('✅ ' + name);
+    } else {
+      // Если result.data пустой, перезагружаем с сервера
+      await loadCartItems();
+      toast('✅ ' + name);
+    }
     
     nameInput.value = '';
     qtyInput.value = '1';
-    setCartStatus('✅ Добавлено: ' + name, 'ok');
-    toast('✅ ' + name);
-    
-    // Синхронизируемся с сервером через секунду
-    setTimeout(loadCartItems, 1000);
   } catch(e) { 
     setCartStatus('❌ ' + e.message, 'error');
     toast('❌ ' + e.message); 
@@ -895,7 +840,6 @@ async function toggleCartItem(id) {
     }
     
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    setTimeout(loadCartItems, 1000);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -921,7 +865,6 @@ async function deleteCartItem(id) {
     
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     toast('🗑 ' + deletedItem.name);
-    setTimeout(loadCartItems, 1000);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -946,7 +889,6 @@ async function clearCheckedItems() {
     
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     toast('Удалено: ' + checkedItems.length);
-    setTimeout(loadCartItems, 1000);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -990,10 +932,12 @@ function renderCartActive() {
 function renderCartItems() {
   var container = document.getElementById('cartItemsList');
   if (!container) return;
-  if (cartItems.length === 0) {
+  
+  if (!Array.isArray(cartItems) || cartItems.length === 0) {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
     return;
   }
+  
   var sorted = cartItems.slice().sort(function(a, b) { return a.checked !== b.checked ? (a.checked ? 1 : -1) : 0; });
   var html = '';
   for (var i = 0; i < sorted.length; i++) {
@@ -1451,9 +1395,7 @@ function applySettings() {
   } else notifDesc.textContent = 'Не поддерживаются';
   
   var backupStatus = document.getElementById('backupStatus');
-  if (backupStatus) {
-    backupStatus.textContent = NativeFS ? '✅ Автосохранение в Documents' : '💾 Автосохранение в памяти';
-  }
+  if (backupStatus) backupStatus.textContent = '💾 Автосохранение активно';
   
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = state.settings.theme === 'dark' ? '#0d1117' : '#f6f8fa';
@@ -1619,9 +1561,7 @@ document.getElementById('searchInput').addEventListener('input', renderTasks);
 
 // ===== START =====
 try {
-  initNativePlugins();
   userId = getUserId();
-  tryRestoreFromBackup();
   state = loadLocalState();
   render();
   scheduleNotif();
