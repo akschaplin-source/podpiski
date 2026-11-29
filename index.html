@@ -57,11 +57,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .task-tag{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:500}
 .cart-item{border-left:4px solid var(--cart);display:flex;align-items:center;gap:12px}
-.cart-item.checked{opacity:0.5}
-.cart-item.checked .cart-name{text-decoration:line-through}
-.cart-check{width:24px;height:24px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.cart-check.checked{background:var(--cart);border-color:var(--cart)}
-.cart-check.checked::after{content:'✓';color:white;font-size:14px;font-weight:700}
 .cart-info{flex:1;min-width:0}
 .cart-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cart-qty{font-size:12px;color:var(--text2);margin-top:2px}
@@ -160,10 +155,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
 .cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
 .cart-btn-secondary{background:var(--bg3);color:var(--text)}
-.cart-status{font-size:11px;color:var(--text2);padding:8px;text-align:center;margin-bottom:12px;background:var(--bg3);border-radius:8px}
-.cart-status.error{color:var(--danger);background:rgba(248,81,73,0.1)}
-.cart-status.ok{color:var(--accent2);background:rgba(63,185,80,0.1)}
-.cart-status.loading{color:var(--accent);background:rgba(88,166,255,0.1)}
 .backup-textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-family:monospace;font-size:11px;min-height:200px;resize:vertical;margin-bottom:12px}
 </style>
 </head>
@@ -430,28 +421,18 @@ var supabase = {
             return async function() {
               try {
                 var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=eq.' + encodeURIComponent(val);
-                var res = await fetch(url, { 
-                  method: 'DELETE', 
-                  headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=representation' }
-                });
-                var data = await res.json();
-                if (!res.ok) return { data: null, error: data };
-                return { data: data, error: null };
-              } catch(e) { return { data: null, error: { message: e.message } }; }
+                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+                return { error: res.ok ? null : { message: 'Delete failed' } };
+              } catch(e) { return { error: { message: e.message } }; }
             };
           },
           in: function(col, vals) {
             return async function() {
               try {
-                var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=in.(' + vals.join(',') + ')';
-                var res = await fetch(url, { 
-                  method: 'DELETE', 
-                  headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=representation' }
-                });
-                var data = await res.json();
-                if (!res.ok) return { data: null, error: data };
-                return { data: data, error: null };
-              } catch(e) { return { data: null, error: { message: e.message } }; }
+                var url = SUPABASE_URL + '/rest/v1/' + table + '?' + col + '=in.(' + vals.join(',') + ')';
+                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+                return { error: res.ok ? null : { message: 'Delete failed' } };
+              } catch(e) { return { error: { message: e.message } }; }
             };
           }
         };
@@ -494,8 +475,7 @@ var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
-var deletedItemIds = new Set(); // Чёрный список удалённых ID
-var addedItemIds = new Set(); // Белый список добавленных ID
+var deletedItemIds = new Set();
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -508,7 +488,6 @@ var DEFAULT_TAGS = [
 var COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f778ba','#79c0ff','#56d364','#e3b341'];
 var UNITS = ['шт','кг','л','уп','бут','пач','короб'];
 
-// ===== NATIVE NOTIFICATIONS =====
 function initNativeNotifications() {
   try {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
@@ -558,7 +537,6 @@ function saveLocalState() {
   } catch(e) { console.error('Save error:', e); }
 }
 
-// ===== BACKUP =====
 function exportBackup() {
   try {
     var data = JSON.stringify(state, null, 2);
@@ -607,11 +585,6 @@ function generateCartCode() {
 
 function getCartCode(list) { return (list && list.invite_code) || ''; }
 
-function setCartStatus(text, type) {
-  var el = document.getElementById('cartStatus');
-  if (el) { el.textContent = text; el.className = 'cart-status ' + (type || ''); }
-}
-
 async function loadCartList() {
   try {
     var savedCartId = localStorage.getItem('taskflow_cart_list_id');
@@ -627,21 +600,14 @@ async function loadCartList() {
 async function loadCartItems() {
   try {
     if (!currentCartList) return;
-    setCartStatus('🔄 Обновление...', 'loading');
     var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
     var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-    
-    if (!res.ok) { setCartStatus('❌ Ошибка: ' + res.status, 'error'); return; }
-    
+    if (!res.ok) return;
     var newData = await res.json();
-    console.log('Cart loaded:', newData.length, 'items');
     
-    // ФИЛЬТРАЦИЯ: убираем товары из чёрного списка удалённых
-    newData = newData.filter(function(item) {
-      return !deletedItemIds.has(item.id);
-    });
+    // Фильтруем удалённые
+    newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
     
-    // Сравниваем с предыдущим снимком для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
       if (changes.length > 0) { notifyCartChanges(changes); }
@@ -649,13 +615,8 @@ async function loadCartItems() {
     
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
-    
-    setCartStatus('✅ Товаров: ' + newData.length, 'ok');
     renderCartItems();
-  } catch(e) {
-    console.error('Load items error:', e);
-    setCartStatus('❌ Ошибка: ' + e.message, 'error');
-  }
+  } catch(e) { console.error('Load items error:', e); }
 }
 
 function compareCartStates(oldItems, newItems) {
@@ -663,12 +624,8 @@ function compareCartStates(oldItems, newItems) {
   var oldMap = {}, newMap = {};
   for (var i = 0; i < oldItems.length; i++) oldMap[oldItems[i].id] = oldItems[i];
   for (var i = 0; i < newItems.length; i++) newMap[newItems[i].id] = newItems[i];
-  
   for (var id in oldMap) { if (!newMap[id]) changes.push({ type: 'delete', item: oldMap[id] }); }
-  for (var id in newMap) {
-    if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] });
-    else if (oldMap[id].checked !== newMap[id].checked) changes.push({ type: newMap[id].checked ? 'checked' : 'unchecked', item: newMap[id] });
-  }
+  for (var id in newMap) { if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] }); }
   return changes;
 }
 
@@ -678,8 +635,6 @@ function notifyCartChanges(changes) {
     var c = changes[i];
     if (c.type === 'add') messages.push('➕ ' + c.item.name);
     else if (c.type === 'delete') messages.push('🗑 ' + c.item.name);
-    else if (c.type === 'checked') messages.push('✅ ' + c.item.name);
-    else if (c.type === 'unchecked') messages.push('↩️ ' + c.item.name);
   }
   for (var i = 0; i < messages.length; i++) toast(messages[i], true);
   playSound();
@@ -710,7 +665,6 @@ async function createCartList(name) {
     cartItems = [];
     lastCartSnapshot = [];
     deletedItemIds.clear();
-    addedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Корзина! Код: ' + code);
@@ -727,7 +681,6 @@ async function joinCartList(code) {
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     lastCartSnapshot = null;
     deletedItemIds.clear();
-    addedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Подключились к ' + result.data.name);
@@ -741,7 +694,6 @@ async function leaveCartList() {
     await supabase.from('shopping_list_members').delete().eq('list_id', currentCartList.id).eq('user_id', userId);
     currentCartList = null; cartItems = []; lastCartSnapshot = null;
     deletedItemIds.clear();
-    addedItemIds.clear();
     localStorage.removeItem('taskflow_cart_list_id');
     renderCartJoin();
     toast('Вы вышли из корзины');
@@ -757,52 +709,20 @@ async function addCartItem() {
     var name = nameInput.value.trim();
     if (!name) { toast('Введите название'); return; }
     
-    setCartStatus('⏳ Добавляем...', 'loading');
-    
-    var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', checked: false, added_by: userId };
+    var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', added_by: userId };
     
     var result = await supabase.from('shopping_items').insert(item).select().single();
-    if (result.error) { 
-      setCartStatus('❌ ' + result.error.message, 'error');
-      toast('❌ ' + result.error.message);
-      return; 
-    }
+    if (result.error) { toast('❌ ' + result.error.message); return; }
     
     if (result.data) {
       cartItems.push(result.data);
-      addedItemIds.add(result.data.id);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
-      setCartStatus('✅ Добавлено: ' + name + ' (всего: ' + cartItems.length + ')', 'ok');
       toast('✅ ' + name);
     }
     
     nameInput.value = '';
     qtyInput.value = '1';
-  } catch(e) { 
-    setCartStatus('❌ ' + e.message, 'error');
-    toast('❌ ' + e.message); 
-  }
-}
-
-async function toggleCartItem(id) {
-  try {
-    var item = null;
-    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { item = cartItems[i]; break; } }
-    if (!item) return;
-    
-    item.checked = !item.checked;
-    renderCartItems();
-    
-    var result = await supabase.from('shopping_items').update({ checked: item.checked }).eq('id', id);
-    if (result.error) {
-      item.checked = !item.checked;
-      renderCartItems();
-      toast('❌ Ошибка: ' + (result.error.message || 'не удалось обновить'));
-      return;
-    }
-    
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -813,52 +733,21 @@ async function deleteCartItem(id) {
     for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; } }
     if (!deletedItem) return;
     
-    // Добавляем в чёрный список
     deletedItemIds.add(id);
-    
-    // Удаляем локально
     cartItems.splice(deletedIndex, 1);
     renderCartItems();
     
-    // Отправляем на сервер
     var result = await supabase.from('shopping_items').delete().eq('id', id);
     if (result.error) {
-      // Откат
       deletedItemIds.delete(id);
       cartItems.splice(deletedIndex, 0, deletedItem);
-      renderCartItems();
-      toast('❌ Ошибка удаления: ' + (result.error.message || 'неизвестная'));
-      return;
-    }
-    
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    toast('🗑 ' + deletedItem.name);
-  } catch(e) { toast('❌ ' + e.message); }
-}
-
-async function clearCheckedItems() {
-  try {
-    if (!confirm('Удалить отмеченные?')) return;
-    var checkedItems = cartItems.filter(function(i) { return i.checked; });
-    var checkedIds = checkedItems.map(function(i) { return i.id; });
-    if (checkedIds.length === 0) return;
-    
-    var oldItems = cartItems.slice();
-    cartItems = cartItems.filter(function(i) { return !i.checked; });
-    for (var i = 0; i < checkedIds.length; i++) deletedItemIds.add(checkedIds[i]);
-    renderCartItems();
-    
-    var result = await supabase.from('shopping_items').delete().in('id', checkedIds);
-    if (result.error) {
-      cartItems = oldItems;
-      for (var i = 0; i < checkedIds.length; i++) deletedItemIds.delete(checkedIds[i]);
       renderCartItems();
       toast('❌ Ошибка удаления');
       return;
     }
     
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    toast('Удалено: ' + checkedItems.length);
+    toast('🗑 ' + deletedItem.name);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -887,7 +776,6 @@ function renderCartActive() {
     '</div>' +
     '<button onclick="copyCartCode()">📋</button>' +
     '</div>';
-  html += '<div class="cart-status" id="cartStatus">Загрузка...</div>';
   html += '<div class="cart-add">' +
     '<input type="text" id="cartItemName" placeholder="Продукт...">' +
     '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none" value="1">' +
@@ -902,18 +790,14 @@ function renderCartActive() {
 function renderCartItems() {
   var container = document.getElementById('cartItemsList');
   if (!container) return;
-  
   if (!Array.isArray(cartItems) || cartItems.length === 0) {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
     return;
   }
-  
-  var sorted = cartItems.slice().sort(function(a, b) { return a.checked !== b.checked ? (a.checked ? 1 : -1) : 0; });
   var html = '';
-  for (var i = 0; i < sorted.length; i++) {
-    var item = sorted[i];
-    html += '<div class="cart-item ' + (item.checked ? 'checked' : '') + '">' +
-      '<div class="cart-check ' + (item.checked ? 'checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
+  for (var i = 0; i < cartItems.length; i++) {
+    var item = cartItems[i];
+    html += '<div class="cart-item">' +
       '<div class="cart-info"><div class="cart-name">' + esc(item.name) + '</div><div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div></div>' +
       '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button></div>';
   }
