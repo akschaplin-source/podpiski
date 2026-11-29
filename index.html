@@ -76,7 +76,8 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-header-info .cart-icon{font-size:24px}
 .cart-header-info .cart-info-block{flex:1;min-width:0}
 .cart-header-info .cart-list-name{font-weight:700;font-size:14px}
-.cart-header-info .cart-code{font-size:11px;color:var(--text2)}
+.cart-header-info .cart-code{font-size:11px;color:var(--text2);cursor:pointer}
+.cart-header-info .cart-code:hover{color:var(--text)}
 .cart-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
 .fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50;transition:opacity 0.3s,transform 0.3s}
 .fab:active{transform:scale(0.9)}
@@ -339,7 +340,7 @@ var STORAGE_KEY = 'taskflow_final';
 var CART_USER_KEY = 'cart_username';
 var state;
 var userId = null;
-var cartUsername = '';
+var cartUsername = 'Гость';
 var currentFilter = 'all';
 var currentCategoryId = null;
 var editingTaskId = null;
@@ -395,8 +396,7 @@ function getUserId() {
 function getCartUsername() {
   var name = localStorage.getItem(CART_USER_KEY);
   if (!name) {
-    name = prompt('Введите ваше имя для корзины:', '');
-    if (!name) name = 'Гость';
+    name = 'Гость';
     localStorage.setItem(CART_USER_KEY, name);
   }
   return name;
@@ -631,7 +631,13 @@ async function toggleCartItem(id) {
       return;
     }
     
+    var responseData = await res.json();
+    if (responseData && responseData[0]) {
+      item.author = responseData[0].author || cartUsername;
+    }
+    
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    renderCartItems();
     toast(item.checked ? '✅ Куплено: ' + item.name + ' (' + cartUsername + ')' : '↩️ ' + item.name);
   } catch(e) { toast('❌ ' + e.message); }
 }
@@ -659,33 +665,12 @@ function renderCartJoin() {
     '<div style="font-size:64px;margin-bottom:16px">🛒</div>' +
     '<div style="font-size:18px;font-weight:700;margin-bottom:8px">Продуктовая корзина</div>' +
     '<div style="color:var(--text2);margin-bottom:24px;font-size:14px">Общий список покупок для семьи</div>' +
-    '<input type="text" id="cartUserName" placeholder="Ваше имя" class="cart-input" value="' + esc(cartUsername) + '">' +
-    '<input type="text" id="newCartName" placeholder="Название корзины (например: Семья)" class="cart-input">' +
-    '<button class="cart-btn cart-btn-primary" onclick="saveCartUsernameAndCreate()">Создать корзину</button>' +
+    '<input type="text" id="newCartName" placeholder="Название (например: Семья)" class="cart-input">' +
+    '<button class="cart-btn cart-btn-primary" onclick="createCartList(document.getElementById(\'newCartName\').value)">Создать корзину</button>' +
     '<div style="color:var(--text2);margin:16px 0">— или —</div>' +
     '<input type="text" id="joinCartCode" placeholder="Код подключения" class="cart-input" style="text-transform:uppercase;letter-spacing:3px;text-align:center">' +
-    '<button class="cart-btn cart-btn-secondary" onclick="saveCartUsernameAndJoin()">Подключиться по коду</button>' +
+    '<button class="cart-btn cart-btn-secondary" onclick="joinCartList(document.getElementById(\'joinCartCode\').value)">Подключиться по коду</button>' +
     '</div>';
-}
-
-function saveCartUsernameAndCreate() {
-  var nameInput = document.getElementById('cartUserName');
-  if (nameInput) {
-    cartUsername = nameInput.value.trim() || 'Гость';
-    localStorage.setItem(CART_USER_KEY, cartUsername);
-  }
-  var cartNameInput = document.getElementById('newCartName');
-  createCartList(cartNameInput ? cartNameInput.value : '');
-}
-
-function saveCartUsernameAndJoin() {
-  var nameInput = document.getElementById('cartUserName');
-  if (nameInput) {
-    cartUsername = nameInput.value.trim() || 'Гость';
-    localStorage.setItem(CART_USER_KEY, cartUsername);
-  }
-  var codeInput = document.getElementById('joinCartCode');
-  joinCartList(codeInput ? codeInput.value : '');
 }
 
 function renderCartActive() {
@@ -696,7 +681,7 @@ function renderCartActive() {
     '<div class="cart-info-block">' +
     '<div class="cart-list-name">' + esc(currentCartList.name) + '</div>' +
     '<div class="cart-code">Код: ' + cartCode + '</div>' +
-    '<div class="cart-code">Вы: ' + esc(cartUsername) + '</div>' +
+    '<div class="cart-code" style="cursor:pointer" onclick="openCartSettings()">👤 ' + esc(cartUsername) + ' (нажми чтобы изменить)</div>' +
     '</div>' +
     '<button onclick="copyCartCode()">📋</button>' +
     '</div>';
@@ -750,13 +735,13 @@ function openCartSettings() {
     var cartCode = getCartCode(currentCartList);
     content.innerHTML = '<div style="text-align:center;padding:20px 0">' +
       '<div style="font-size:48px;margin-bottom:12px">🛒</div>' +
-      '<div style="font-size:18px;font-weight:700;margin-bottom:8px">' + currentCartList.name + '</div>' +
+      '<div style="font-size:18px;font-weight:700;margin-bottom:8px">' + esc(currentCartList.name) + '</div>' +
       '<div style="color:var(--text2);margin-bottom:20px">Код подключения</div>' +
       '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + cartCode + '</div>' +
-      '<div style="margin-bottom:20px">' +
-      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">Ваше имя:</label>' +
+      '<div style="margin-bottom:20px;text-align:left">' +
+      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя (отображается у всех):</label>' +
       '<input type="text" id="settingsUserName" value="' + esc(cartUsername) + '" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-size:14px">' +
-      '<button class="btn-secondary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">Сохранить имя</button>' +
+      '<button class="btn-primary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">💾 Сохранить имя</button>' +
       '</div>' +
       '<button class="btn-secondary" onclick="copyCartCode();closeModal(\'cartSettingsModal\')" style="width:100%;margin-bottom:10px">📋 Скопировать код</button>' +
       '<button class="btn-danger" onclick="leaveCartList();closeModal(\'cartSettingsModal\')" style="width:100%">Выйти из корзины</button>' +
@@ -770,9 +755,11 @@ function openCartSettings() {
 function updateCartUsername() {
   var input = document.getElementById('settingsUserName');
   if (input) {
-    cartUsername = input.value.trim() || 'Гость';
+    var newName = input.value.trim();
+    if (!newName) { toast('❌ Имя не может быть пустым'); return; }
+    cartUsername = newName;
     localStorage.setItem(CART_USER_KEY, cartUsername);
-    toast('✅ Имя обновлено: ' + cartUsername);
+    toast('✅ Имя изменено: ' + cartUsername);
     closeModal('cartSettingsModal');
     if (currentCartList) renderCartActive();
   }
