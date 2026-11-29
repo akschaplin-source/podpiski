@@ -159,6 +159,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
 .cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
 .cart-btn-secondary{background:var(--bg3);color:var(--text)}
+.backup-textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-family:monospace;font-size:11px;min-height:200px;resize:vertical;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -194,6 +195,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <div class="search-box"><span>🔍</span><input type="text" placeholder="Поиск задач..." id="searchInput"></div>
     </div>
     <div class="content" id="taskList"></div>
+    <!-- FAB перемещён сюда (на панель задач) -->
     <button class="fab" onclick="openTaskModal()">+</button>
     <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot active"></div><div class="nav-dot"></div></div>
   </div>
@@ -345,6 +347,25 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
         <input type="text" placeholder="Название метки..." id="newTagName">
         <div class="color-picker-row" id="tagColorPicker"></div>
         <button onclick="addTag()">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно для экспорта бэкапа -->
+<div class="modal" id="backupModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Резервная копия</div>
+      <button class="modal-close" onclick="closeModal('backupModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Скопируйте текст ниже и сохраните в надёжном месте (заметки, облако, email):</div>
+      <textarea class="backup-textarea" id="backupText" readonly></textarea>
+      <div class="modal-actions" style="padding:0;border:none">
+        <button class="btn-primary" onclick="copyBackup()">📋 Скопировать</button>
+        <button class="btn-secondary" onclick="shareBackup()">📤 Поделиться</button>
       </div>
     </div>
   </div>
@@ -541,19 +562,38 @@ function saveLocalState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
 }
 
-// ===== BACKUP =====
+// ===== BACKUP (исправлено для WebView) =====
 function exportBackup() {
   try {
     var data = JSON.stringify(state, null, 2);
-    var blob = new Blob([data], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'taskflow_backup_' + new Date().toISOString().split('T')[0] + '.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    toast('✅ Резервная копия сохранена');
-  } catch(e) { toast('❌ Ошибка экспорта'); }
+    document.getElementById('backupText').value = data;
+    openModal('backupModal');
+  } catch(e) { toast('❌ Ошибка: ' + e.message); }
+}
+
+function copyBackup() {
+  var text = document.getElementById('backupText').value;
+  navigator.clipboard.writeText(text).then(function() {
+    toast('✅ Скопировано в буфер обмена');
+  }).catch(function() {
+    // Fallback для старых браузеров
+    var ta = document.getElementById('backupText');
+    ta.select();
+    document.execCommand('copy');
+    toast('✅ Скопировано');
+  });
+}
+
+function shareBackup() {
+  var text = document.getElementById('backupText').value;
+  if (navigator.share) {
+    navigator.share({
+      title: 'TaskFlow Backup',
+      text: text
+    }).catch(function() {});
+  } else {
+    copyBackup();
+  }
 }
 
 function importBackup(event) {
@@ -609,7 +649,6 @@ async function loadCartList() {
 async function loadCartItems() {
   try {
     if (!currentCartList) return;
-    // Добавляем timestamp чтобы избежать кеша
     var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc&t=' + Date.now();
     var res = await fetch(url, { 
       headers: { 
@@ -620,7 +659,6 @@ async function loadCartItems() {
     });
     var newData = res.ok ? await res.json() : [];
     
-    // Сравниваем с предыдущим снимком для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
       if (changes.length > 0) {
@@ -628,14 +666,23 @@ async function loadCartItems() {
       }
     }
     
-    // ВСЕГДА обновляем локальные данные из сервера
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     
-    // Обновляем UI если мы на панели корзины
-    renderCartItems();
+    var container = document.getElementById('cartItemsList');
+    if (container) renderCartItems();
   } catch(e) {
     console.error('Load items error:', e);
+  }
+}
+
+// Retry загрузка с задержкой (для eventual consistency Supabase)
+async function loadCartItemsWithRetry(maxRetries) {
+  for (var attempt = 0; attempt < maxRetries; attempt++) {
+    await loadCartItems();
+    if (attempt < maxRetries - 1) {
+      await new Promise(function(resolve) { setTimeout(resolve, 500); });
+    }
   }
 }
 
@@ -765,16 +812,13 @@ async function addCartItem() {
     var result = await supabase.from('shopping_items').insert(item).select().single();
     if (result.error) { toast('❌ ' + (result.error.message || 'Ошибка добавления')); return; }
     
-    // Ждём подтверждения от сервера и обновляем снимок
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    lastCartSnapshot.push(result.data);
-    
     nameInput.value = '';
     qtyInput.value = '1';
-    
-    // Принудительно перезагружаем с сервера
-    await loadCartItems();
     toast('✅ Добавлено: ' + name);
+    
+    // Ждём чтобы Supabase закоммитил данные, потом загружаем с retry
+    await new Promise(function(resolve) { setTimeout(resolve, 700); });
+    await loadCartItemsWithRetry(3);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
 
@@ -793,8 +837,8 @@ async function toggleCartItem(id) {
       return;
     }
     
-    // Принудительно перезагружаем с сервера
-    await loadCartItems();
+    await new Promise(function(resolve) { setTimeout(resolve, 500); });
+    await loadCartItemsWithRetry(2);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
 
@@ -813,8 +857,8 @@ async function deleteCartItem(id) {
       return;
     }
     
-    // Принудительно перезагружаем с сервера
-    await loadCartItems();
+    await new Promise(function(resolve) { setTimeout(resolve, 500); });
+    await loadCartItemsWithRetry(2);
     toast('🗑 Удалено: ' + deletedItem.name);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
@@ -833,8 +877,8 @@ async function clearCheckedItems() {
       }
     }
     
-    // Принудительно перезагружаем с сервера
-    await loadCartItems();
+    await new Promise(function(resolve) { setTimeout(resolve, 500); });
+    await loadCartItemsWithRetry(2);
     toast('Отмеченные удалены (' + checkedItems.length + ')');
   } catch(e) { toast('❌ Ошибка'); }
 }
