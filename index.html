@@ -494,8 +494,8 @@ var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
-var recentDeletions = {}; // ID товаров удалённых за последние 10 секунд
-var recentAdditions = {}; // ID товаров добавленных за последние 10 секунд
+var deletedItemIds = new Set(); // Чёрный список удалённых ID
+var addedItemIds = new Set(); // Белый список добавленных ID
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -636,10 +636,9 @@ async function loadCartItems() {
     var newData = await res.json();
     console.log('Cart loaded:', newData.length, 'items');
     
-    // Фильтруем недавно удалённые (чтобы polling не вернул их)
-    var now = Date.now();
+    // ФИЛЬТРАЦИЯ: убираем товары из чёрного списка удалённых
     newData = newData.filter(function(item) {
-      return !recentDeletions[item.id] || (now - recentDeletions[item.id]) > 10000;
+      return !deletedItemIds.has(item.id);
     });
     
     // Сравниваем с предыдущим снимком для уведомлений
@@ -653,14 +652,6 @@ async function loadCartItems() {
     
     setCartStatus('✅ Товаров: ' + newData.length, 'ok');
     renderCartItems();
-    
-    // Очистка старых записей
-    for (var id in recentDeletions) {
-      if (now - recentDeletions[id] > 10000) delete recentDeletions[id];
-    }
-    for (var id in recentAdditions) {
-      if (now - recentAdditions[id] > 10000) delete recentAdditions[id];
-    }
   } catch(e) {
     console.error('Load items error:', e);
     setCartStatus('❌ Ошибка: ' + e.message, 'error');
@@ -718,6 +709,8 @@ async function createCartList(name) {
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     cartItems = [];
     lastCartSnapshot = [];
+    deletedItemIds.clear();
+    addedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Корзина! Код: ' + code);
@@ -733,6 +726,8 @@ async function joinCartList(code) {
     currentCartList = result.data;
     localStorage.setItem('taskflow_cart_list_id', result.data.id);
     lastCartSnapshot = null;
+    deletedItemIds.clear();
+    addedItemIds.clear();
     renderCartActive();
     await loadCartItems();
     toast('✅ Подключились к ' + result.data.name);
@@ -745,6 +740,8 @@ async function leaveCartList() {
     if (!confirm('Выйти из "' + currentCartList.name + '"?')) return;
     await supabase.from('shopping_list_members').delete().eq('list_id', currentCartList.id).eq('user_id', userId);
     currentCartList = null; cartItems = []; lastCartSnapshot = null;
+    deletedItemIds.clear();
+    addedItemIds.clear();
     localStorage.removeItem('taskflow_cart_list_id');
     renderCartJoin();
     toast('Вы вышли из корзины');
@@ -773,7 +770,7 @@ async function addCartItem() {
     
     if (result.data) {
       cartItems.push(result.data);
-      recentAdditions[result.data.id] = Date.now();
+      addedItemIds.add(result.data.id);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
       setCartStatus('✅ Добавлено: ' + name + ' (всего: ' + cartItems.length + ')', 'ok');
@@ -816,17 +813,19 @@ async function deleteCartItem(id) {
     for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; } }
     if (!deletedItem) return;
     
+    // Добавляем в чёрный список
+    deletedItemIds.add(id);
+    
     // Удаляем локально
     cartItems.splice(deletedIndex, 1);
-    recentDeletions[id] = Date.now();
     renderCartItems();
     
     // Отправляем на сервер
     var result = await supabase.from('shopping_items').delete().eq('id', id);
     if (result.error) {
       // Откат
+      deletedItemIds.delete(id);
       cartItems.splice(deletedIndex, 0, deletedItem);
-      delete recentDeletions[id];
       renderCartItems();
       toast('❌ Ошибка удаления: ' + (result.error.message || 'неизвестная'));
       return;
@@ -846,12 +845,13 @@ async function clearCheckedItems() {
     
     var oldItems = cartItems.slice();
     cartItems = cartItems.filter(function(i) { return !i.checked; });
-    for (var i = 0; i < checkedIds.length; i++) recentDeletions[checkedIds[i]] = Date.now();
+    for (var i = 0; i < checkedIds.length; i++) deletedItemIds.add(checkedIds[i]);
     renderCartItems();
     
     var result = await supabase.from('shopping_items').delete().in('id', checkedIds);
     if (result.error) {
       cartItems = oldItems;
+      for (var i = 0; i < checkedIds.length; i++) deletedItemIds.delete(checkedIds[i]);
       renderCartItems();
       toast('❌ Ошибка удаления');
       return;
