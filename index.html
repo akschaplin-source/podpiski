@@ -117,16 +117,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .comment-input{display:flex;gap:8px;margin-top:12px}
 .comment-input input{flex:1;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);outline:none;font-size:14px}
 .comment-input button{background:var(--accent);border:none;padding:12px 16px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
-.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.calendar-nav{width:36px;height:36px;border-radius:10px;border:none;background:var(--bg3);color:var(--text);cursor:pointer;font-size:18px}
-.calendar-month{font-size:16px;font-weight:700}
-.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.calendar-day-name{text-align:center;font-size:11px;color:var(--text2);font-weight:600;padding:8px 0}
-.calendar-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:13px;cursor:pointer;background:var(--bg);position:relative}
-.calendar-day.today{background:var(--accent);color:white;font-weight:700}
-.calendar-day.has-tasks::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--accent2)}
-.calendar-day.other-month{opacity:0.3}
-.calendar-day-tasks{margin-top:16px}
 .setting-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
 .setting-label{font-size:14px;font-weight:500}
 .setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
@@ -159,6 +149,9 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
 .cart-btn-secondary{background:var(--bg3);color:var(--text)}
 .user-badge{display:inline-block;background:var(--accent);color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;margin-left:8px}
+.sync-status{font-size:10px;color:var(--text2);padding:4px 12px;text-align:center;background:var(--bg2);border-top:1px solid var(--border)}
+.sync-status.online{color:var(--accent2)}
+.sync-status.offline{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -210,6 +203,8 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 </div>
 
 <button class="fab" id="taskFab" onclick="openTaskModal()">+</button>
+
+<div class="sync-status" id="syncStatus">☁️ Синхронизация...</div>
 
 <div class="modal" id="taskModal">
   <div class="modal-sheet">
@@ -287,6 +282,8 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
+      <div class="setting-row" style="border:none"><div><div class="setting-label">👤 Ваш ID</div><div class="setting-desc" id="userIdDisplay">—</div></div></div>
+      <div class="setting-row"><div><div class="setting-label">☁️ Облачная синхронизация</div><div class="setting-desc" id="syncStatusText">Активна</div></div></div>
       <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
@@ -346,7 +343,6 @@ var editingCatId = null;
 var selectedTags = [];
 var selectedColor = '#58a6ff';
 var selectedTagColor = '#58a6ff';
-var calDate = new Date();
 var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
@@ -357,6 +353,7 @@ var cartRefreshTimer = null;
 var lastCartSnapshot = null;
 var deletedItemIds = new Set();
 var lastSeenCreatedAt = localStorage.getItem('cart_last_seen_at') || '';
+var cloudSyncTimer = null;
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -394,10 +391,7 @@ function getUserId() {
 
 function getCartUsername() {
   var name = localStorage.getItem(CART_USER_KEY);
-  if (!name) {
-    name = 'Гость';
-    localStorage.setItem(CART_USER_KEY, name);
-  }
+  if (!name) { name = 'Гость'; localStorage.setItem(CART_USER_KEY, name); }
   return name;
 }
 
@@ -418,6 +412,140 @@ function loadLocalState() {
 
 function saveLocalState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ===== ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ =====
+function setSyncStatus(text, online) {
+  var el = document.getElementById('syncStatus');
+  if (el) {
+    el.textContent = text;
+    el.className = 'sync-status ' + (online ? 'online' : 'offline');
+  }
+}
+
+async function syncFromCloud() {
+  try {
+    setSyncStatus('☁️ Синхронизация...', true);
+    
+    // Загружаем задачи
+    var tasksUrl = SUPABASE_URL + '/rest/v1/tasks?select=*&user_id=eq.' + userId + '&order=created_at.desc';
+    var tasksRes = await fetch(tasksUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (tasksRes.ok) {
+      var tasks = await tasksRes.json();
+      // Заменяем локальные задачи облачными (они авторитетнее)
+      if (tasks.length > 0 || state.tasks.length === 0) {
+        state.tasks = tasks.map(function(t) {
+          return {
+            id: t.id,
+            title: t.title,
+            desc: t.description || '',
+            category_id: t.category_id,
+            priority: t.priority || 'medium',
+            due: t.due,
+            completed: t.completed || false,
+            tags: t.tags || [],
+            comments: t.comments || [],
+            notified: t.notified || false,
+            created_at: t.created_at
+          };
+        });
+      }
+    }
+    
+    // Загружаем категории
+    var catsUrl = SUPABASE_URL + '/rest/v1/categories?select=*&user_id=eq.' + userId + '&order=sort_order.asc';
+    var catsRes = await fetch(catsUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (catsRes.ok) {
+      var cats = await catsRes.json();
+      if (cats.length > 0 || state.categories.length === 0) {
+        state.categories = cats;
+      }
+    }
+    
+    // Загружаем метки
+    var tagsUrl = SUPABASE_URL + '/rest/v1/tags?select=*&user_id=eq.' + userId;
+    var tagsRes = await fetch(tagsUrl, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (tagsRes.ok) {
+      var tags = await tagsRes.json();
+      if (tags.length > 0) state.tags = tags;
+    }
+    
+    saveLocalState();
+    render();
+    setSyncStatus('☁️ Синхронизировано ' + new Date().toLocaleTimeString('ru-RU'), true);
+  } catch(e) {
+    console.error('Sync error:', e);
+    setSyncStatus('❌ Ошибка синхронизации', false);
+  }
+}
+
+async function saveTaskToCloud(task) {
+  try {
+    var url = SUPABASE_URL + '/rest/v1/tasks';
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        id: task.id,
+        user_id: userId,
+        title: task.title,
+        description: task.desc,
+        category_id: task.category_id,
+        priority: task.priority,
+        due: task.due,
+        completed: task.completed,
+        tags: task.tags,
+        comments: task.comments,
+        notified: task.notified,
+        created_at: task.created_at
+      })
+    });
+    if (!res.ok) console.error('Save task error:', res.status);
+  } catch(e) { console.error('Save task error:', e); }
+}
+
+async function deleteTaskFromCloud(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tasks?id=eq.' + id + '&user_id=eq.' + userId, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
+}
+
+async function saveCategoryToCloud(cat) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/categories', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: cat.id, user_id: userId, name: cat.name, color: cat.color, sort_order: cat.sort_order || 0 })
+    });
+  } catch(e) {}
+}
+
+async function deleteCategoryFromCloud(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/categories?id=eq.' + id + '&user_id=eq.' + userId, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
+}
+
+async function saveTagToCloud(tag) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tags', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: tag.id, user_id: userId, name: tag.name, color: tag.color })
+    });
+  } catch(e) {}
+}
+
+async function deleteTagFromCloud(id) {
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/tags?id=eq.' + id + '&user_id=eq.' + userId, { 
+      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
+    });
+  } catch(e) {}
 }
 
 // ===== CART =====
@@ -462,12 +590,9 @@ async function loadCartItems() {
     
     if (newFromOthers.length > 0) {
       playSound();
-      var names = newFromOthers.map(function(i) { 
-        return i.name + ' (' + (i.author || 'друг') + ')'; 
-      }).join(', ');
+      var names = newFromOthers.map(function(i) { return i.name + ' (' + (i.author || 'друг') + ')'; }).join(', ');
       toast('🆕 Добавлено: ' + names, true);
       sendCartPushNotification('🆕 ' + names);
-      
       var maxDate = '';
       for (var i = 0; i < newFromOthers.length; i++) {
         if (newFromOthers[i].created_at > maxDate) maxDate = newFromOthers[i].created_at;
@@ -486,11 +611,11 @@ function sendCartPushNotification(text) {
   if (NativeNotifications) {
     try {
       NativeNotifications.schedule({
-        notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '🛒 Корзина обновлена', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }]
+        notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '🛒 Корзина', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }]
       }).catch(function() {});
     } catch(e) {}
   } else if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('🛒 Корзина обновлена', { body: text }); } catch(e) {}
+    try { new Notification('🛒 Корзина', { body: text }); } catch(e) {}
   }
 }
 
@@ -570,15 +695,7 @@ async function addCartItem() {
     if (!currentCartList) { toast('❌ Нет корзины'); return; }
     var name = nameInput.value.trim();
     if (!name) { toast('Введите название'); return; }
-    var item = { 
-      list_id: currentCartList.id, 
-      name: name, 
-      quantity: qtyInput.value || '1', 
-      unit: unitInput.value || 'шт', 
-      checked: false, 
-      added_by: userId,
-      author: cartUsername
-    };
+    var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', checked: false, added_by: userId, author: cartUsername };
     var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
@@ -605,29 +722,17 @@ async function toggleCartItem(id) {
     var item = null;
     for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { item = cartItems[i]; break; } }
     if (!item) return;
-    
     item.checked = !item.checked;
     item.author = cartUsername;
     renderCartItems();
-    
     var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, {
       method: 'PATCH',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
       body: JSON.stringify({ checked: item.checked, author: cartUsername })
     });
-    
-    if (!res.ok) {
-      item.checked = !item.checked;
-      renderCartItems();
-      toast('❌ Ошибка');
-      return;
-    }
-    
+    if (!res.ok) { item.checked = !item.checked; renderCartItems(); toast('❌ Ошибка'); return; }
     var responseData = await res.json();
-    if (responseData && responseData[0]) {
-      item.author = responseData[0].author || cartUsername;
-    }
-    
+    if (responseData && responseData[0]) item.author = responseData[0].author || cartUsername;
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     renderCartItems();
     toast(item.checked ? '✅ Куплено: ' + item.name + ' (' + cartUsername + ')' : '↩️ ' + item.name);
@@ -695,10 +800,7 @@ function renderCartItems() {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
     return;
   }
-  var sorted = cartItems.slice().sort(function(a, b) { 
-    if (a.checked !== b.checked) return a.checked ? 1 : -1; 
-    return 0; 
-  });
+  var sorted = cartItems.slice().sort(function(a, b) { return a.checked !== b.checked ? (a.checked ? 1 : -1) : 0; });
   var html = '';
   for (var i = 0; i < sorted.length; i++) {
     var item = sorted[i];
@@ -731,9 +833,9 @@ function openCartSettings() {
       '<div style="color:var(--text2);margin-bottom:20px">Код подключения</div>' +
       '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + cartCode + '</div>' +
       '<div style="margin-bottom:20px;text-align:left">' +
-      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя (отображается у всех):</label>' +
+      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя:</label>' +
       '<input type="text" id="settingsUserName" value="' + esc(cartUsername) + '" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-size:14px">' +
-      '<button class="btn-primary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">💾 Сохранить имя</button>' +
+      '<button class="btn-primary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">💾 Сохранить</button>' +
       '</div>' +
       '<button class="btn-secondary" onclick="copyCartCode();closeModal(\'cartSettingsModal\')" style="width:100%;margin-bottom:10px">📋 Скопировать код</button>' +
       '<button class="btn-danger" onclick="leaveCartList();closeModal(\'cartSettingsModal\')" style="width:100%">Выйти из корзины</button>' +
@@ -751,7 +853,7 @@ function updateCartUsername() {
     if (!newName) { toast('❌ Имя не может быть пустым'); return; }
     cartUsername = newName;
     localStorage.setItem(CART_USER_KEY, cartUsername);
-    toast('✅ Имя изменено: ' + cartUsername);
+    toast('✅ Имя: ' + cartUsername);
     closeModal('cartSettingsModal');
     if (currentCartList) renderCartActive();
   }
@@ -844,6 +946,7 @@ function moveCategory(idx, dir) {
   var arr = state.categories;
   var tmp = arr[idx]; arr[idx] = arr[newIdx]; arr[newIdx] = tmp;
   saveLocalState();
+  saveCategoryToCloud(arr[idx]);
   renderCategories();
 }
 
@@ -982,16 +1085,19 @@ function saveTask() {
         var t = state.tasks[i];
         t.title = data.title; t.desc = data.desc; t.category_id = data.category_id;
         t.priority = data.priority; t.due = data.due; t.tags = data.tags; t.notified = false;
+        saveTaskToCloud(t);
         break;
       }
     }
     toast('Задача обновлена');
   } else {
-    state.tasks.push({
+    var newTask = {
       id: Date.now(), title: data.title, desc: data.desc, category_id: data.category_id,
       priority: data.priority, due: data.due, tags: data.tags,
       completed: false, created_at: new Date().toISOString(), comments: [], notified: false
-    });
+    };
+    state.tasks.push(newTask);
+    saveTaskToCloud(newTask);
     toast('Задача создана');
   }
   saveLocalState();
@@ -1004,7 +1110,10 @@ function toggleTask(id) {
   for (var i = 0; i < state.tasks.length; i++) {
     if (state.tasks[i].id === id) {
       state.tasks[i].completed = !state.tasks[i].completed;
-      saveLocalState(); render(); scheduleNotif();
+      saveLocalState();
+      saveTaskToCloud(state.tasks[i]);
+      render();
+      scheduleNotif();
       break;
     }
   }
@@ -1048,7 +1157,11 @@ function addComment() {
   if (!t) return;
   if (!t.comments) t.comments = [];
   t.comments.push({ author_name: 'Вы', text: text, created_at: new Date().toISOString() });
-  saveLocalState(); input.value = ''; openDetail(editingTaskId); renderTasks();
+  saveLocalState();
+  saveTaskToCloud(t);
+  input.value = '';
+  openDetail(editingTaskId);
+  renderTasks();
 }
 
 function editTask() {
@@ -1071,7 +1184,10 @@ function editTask() {
 function deleteTask() {
   if (!confirm('Удалить задачу?')) return;
   var newTasks = [];
-  for (var i = 0; i < state.tasks.length; i++) { if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]); }
+  for (var i = 0; i < state.tasks.length; i++) { 
+    if (state.tasks[i].id !== editingTaskId) newTasks.push(state.tasks[i]);
+    else deleteTaskFromCloud(state.tasks[i].id);
+  }
   state.tasks = newTasks;
   saveLocalState(); closeModal('detailModal'); render(); scheduleNotif();
   toast('Задача удалена');
@@ -1111,11 +1227,18 @@ function saveCategory() {
   if (!name) { toast('Введите название'); return; }
   if (editingCatId) {
     for (var i = 0; i < state.categories.length; i++) { 
-      if (state.categories[i].id === editingCatId) { state.categories[i].name = name; state.categories[i].color = selectedColor; break; } 
+      if (state.categories[i].id === editingCatId) { 
+        state.categories[i].name = name; 
+        state.categories[i].color = selectedColor;
+        saveCategoryToCloud(state.categories[i]);
+        break; 
+      } 
     }
     toast('Категория обновлена');
   } else {
-    state.categories.push({ id: -Date.now(), name: name, color: selectedColor, sort_order: state.categories.length });
+    var newCat = { id: -Date.now(), name: name, color: selectedColor, sort_order: state.categories.length, user_id: userId };
+    state.categories.push(newCat);
+    saveCategoryToCloud(newCat);
     toast('Категория создана');
   }
   saveLocalState(); closeModal('categoryModal'); render();
@@ -1124,7 +1247,10 @@ function saveCategory() {
 function deleteCategory(id) {
   if (!confirm('Удалить категорию?')) return;
   var newCats = [];
-  for (var i = 0; i < state.categories.length; i++) { if (state.categories[i].id !== id) newCats.push(state.categories[i]); }
+  for (var i = 0; i < state.categories.length; i++) { 
+    if (state.categories[i].id !== id) newCats.push(state.categories[i]);
+    else deleteCategoryFromCloud(id);
+  }
   state.categories = newCats;
   for (var i = 0; i < state.tasks.length; i++) { if (state.tasks[i].category_id === id) state.tasks[i].category_id = null; }
   if (currentCategoryId === id) { currentFilter = 'all'; currentCategoryId = null; }
@@ -1132,7 +1258,12 @@ function deleteCategory(id) {
   toast('Категория удалена');
 }
 
-function openSettings() { openModal('settingsModal'); }
+function openSettings() { 
+  var userIdDisplay = document.getElementById('userIdDisplay');
+  if (userIdDisplay) userIdDisplay.textContent = userId;
+  openModal('settingsModal'); 
+}
+
 function applySettings() {
   document.body.classList.toggle('light', state.settings.theme === 'light');
   document.getElementById('themeToggle').classList.toggle('on', state.settings.theme === 'dark');
@@ -1207,7 +1338,9 @@ function addTag() {
   var name = document.getElementById('newTagName').value.trim();
   if (!name) { toast('Введите название'); return; }
   var id = 'tag_' + Date.now();
-  state.tags.push({ id: id, name: name, color: selectedTagColor });
+  var newTag = { id: id, name: name, color: selectedTagColor, user_id: userId };
+  state.tags.push(newTag);
+  saveTagToCloud(newTag);
   saveLocalState(); document.getElementById('newTagName').value = ''; renderTagManager();
   toast('Метка создана');
 }
@@ -1221,6 +1354,7 @@ function deleteTag(id) {
       state.tasks[i].tags = tagsArr.filter(function(tid) { return tid !== id; });
     }
   }
+  deleteTagFromCloud(id);
   saveLocalState(); renderTagManager(); renderTasks();
   toast('Метка удалена');
 }
@@ -1281,38 +1415,28 @@ function sendBrowserNotif(t) {
   if (state.settings.sound) playSound();
 }
 
-// ===== ГРОМКИЙ ДВОЙНОЙ СИГНАЛ =====
 function playSound() {
   if (!state.settings.sound) return;
   try {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     var ctx = new Ctx();
-    
-    // Первый сигнал - громкий, высокий
     var osc1 = ctx.createOscillator();
     var gain1 = ctx.createGain();
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
+    osc1.connect(gain1); gain1.connect(ctx.destination);
     osc1.type = 'square';
     osc1.frequency.value = 1200;
     gain1.gain.setValueAtTime(0.5, ctx.currentTime);
     gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-    osc1.start();
-    osc1.stop(ctx.currentTime + 0.15);
-    
-    // Второй сигнал через 0.2 секунды
+    osc1.start(); osc1.stop(ctx.currentTime + 0.15);
     var osc2 = ctx.createOscillator();
     var gain2 = ctx.createGain();
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
+    osc2.connect(gain2); gain2.connect(ctx.destination);
     osc2.type = 'square';
     osc2.frequency.value = 1200;
     gain2.gain.setValueAtTime(0.5, ctx.currentTime + 0.2);
     gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
-    osc2.start(ctx.currentTime + 0.2);
-    osc2.stop(ctx.currentTime + 0.35);
-    
+    osc2.start(ctx.currentTime + 0.2); osc2.stop(ctx.currentTime + 0.35);
   } catch(e) {}
 }
 
@@ -1328,6 +1452,13 @@ try {
   render();
   scheduleNotif();
   updateFabVisibility();
+  
+  // Синхронизация с облаком при старте
+  syncFromCloud();
+  
+  // Периодическая синхронизация каждые 30 секунд
+  cloudSyncTimer = setInterval(function() { syncFromCloud(); }, 30000);
+  
   loadCartList();
   cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
