@@ -65,7 +65,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-info{flex:1;min-width:0}
 .cart-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cart-qty{font-size:12px;color:var(--text2);margin-top:2px}
-.cart-author{font-size:11px;color:var(--accent);margin-top:4px;font-style:italic}
 .cart-delete{width:32px;height:32px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:14px;flex-shrink:0}
 .cart-delete:active{background:var(--danger);color:white}
 .cart-add{background:var(--bg2);border:2px dashed var(--border);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
@@ -77,7 +76,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .cart-header-info .cart-info-block{flex:1;min-width:0}
 .cart-header-info .cart-list-name{font-weight:700;font-size:14px}
 .cart-header-info .cart-code{font-size:11px;color:var(--text2);cursor:pointer}
-.cart-header-info .cart-code:hover{color:var(--text)}
 .cart-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
 .fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50;transition:opacity 0.3s,transform 0.3s}
 .fab:active{transform:scale(0.9)}
@@ -358,6 +356,7 @@ var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
 var deletedItemIds = new Set();
+var lastSeenCreatedAt = localStorage.getItem('cart_last_seen_at') || '';
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -457,45 +456,33 @@ async function loadCartItems() {
     var newData = await res.json();
     newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
     
-    if (lastCartSnapshot !== null) {
-      var changes = compareCartStates(lastCartSnapshot, newData);
-      if (changes.length > 0) notifyCartChanges(changes);
+    // Ищем новые записи от других пользователей
+    var newFromOthers = newData.filter(function(item) {
+      return item.added_by !== userId && item.created_at > lastSeenCreatedAt;
+    });
+    
+    if (newFromOthers.length > 0) {
+      // Сигнал только при добавлении
+      playSound();
+      var names = newFromOthers.map(function(i) { 
+        return i.name + ' (' + (i.author || 'друг') + ')'; 
+      }).join(', ');
+      toast('🆕 Добавлено: ' + names, true);
+      sendCartPushNotification('🆕 ' + names);
+      
+      // Обновляем маркер
+      var maxDate = '';
+      for (var i = 0; i < newFromOthers.length; i++) {
+        if (newFromOthers[i].created_at > maxDate) maxDate = newFromOthers[i].created_at;
+      }
+      lastSeenCreatedAt = maxDate;
+      localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
     }
     
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     renderCartItems();
   } catch(e) {}
-}
-
-function compareCartStates(oldItems, newItems) {
-  var changes = [];
-  var oldMap = {}, newMap = {};
-  for (var i = 0; i < oldItems.length; i++) oldMap[oldItems[i].id] = oldItems[i];
-  for (var i = 0; i < newItems.length; i++) newMap[newItems[i].id] = newItems[i];
-  for (var id in oldMap) { if (!newMap[id]) changes.push({ type: 'delete', item: oldMap[id] }); }
-  for (var id in newMap) {
-    if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] });
-    else if (oldMap[id].checked !== newMap[id].checked) {
-      changes.push({ type: newMap[id].checked ? 'checked' : 'unchecked', item: newMap[id] });
-    }
-  }
-  return changes;
-}
-
-function notifyCartChanges(changes) {
-  var messages = [];
-  for (var i = 0; i < changes.length; i++) {
-    var c = changes[i];
-    var author = c.item.author || 'Неизвестно';
-    if (c.type === 'add') messages.push('➕ ' + c.item.name + ' (' + author + ')');
-    else if (c.type === 'delete') messages.push('🗑 ' + c.item.name);
-    else if (c.type === 'checked') messages.push('✅ Куплено: ' + c.item.name + ' (' + author + ')');
-    else if (c.type === 'unchecked') messages.push('↩️ ' + c.item.name + ' (' + author + ')');
-  }
-  for (var i = 0; i < messages.length; i++) toast(messages[i], true);
-  playSound();
-  sendCartPushNotification(messages.join('\n'));
 }
 
 function sendCartPushNotification(text) {
@@ -530,6 +517,8 @@ async function createCartList(name) {
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
     cartItems = []; lastCartSnapshot = []; deletedItemIds.clear();
+    lastSeenCreatedAt = new Date().toISOString();
+    localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
     renderCartActive();
     await loadCartItems();
     toast('✅ Корзина! Код: ' + code);
@@ -554,6 +543,8 @@ async function joinCartList(code) {
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
     lastCartSnapshot = null; deletedItemIds.clear();
+    lastSeenCreatedAt = new Date().toISOString();
+    localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
     renderCartActive();
     await loadCartItems();
     toast('✅ Подключились к ' + list.name);
@@ -602,6 +593,11 @@ async function addCartItem() {
       cartItems.push(data[0]);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
+      // Обновляем маркер чтобы не сигналить себе
+      if (data[0].created_at > lastSeenCreatedAt) {
+        lastSeenCreatedAt = data[0].created_at;
+        localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
+      }
       toast('✅ ' + name + ' (' + cartUsername + ')');
     }
     nameInput.value = ''; qtyInput.value = '1';
