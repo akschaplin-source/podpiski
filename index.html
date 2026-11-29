@@ -350,135 +350,12 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== SUPABASE REST CLIENT =====
+// ===== SUPABASE CONFIG =====
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
 console.log('=== TASKFLOW START ===');
 console.log('URL:', SUPABASE_URL);
-console.log('Key:', SUPABASE_KEY.substring(0, 20) + '...');
-
-var supabase = {
-  from: function(table) {
-    return {
-      select: function(columns) {
-        columns = columns || '*';
-        return {
-          eq: function(col, val) {
-            return {
-              single: async function() {
-                try {
-                  var url = SUPABASE_URL + '/rest/v1/' + table + '?select=' + columns + '&' + col + '=eq.' + encodeURIComponent(val) + '&limit=1';
-                  var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-                  var data = await res.json();
-                  if (!res.ok) return { data: null, error: data };
-                  return { data: data[0] || null, error: null };
-                } catch(e) { return { data: null, error: { message: e.message } }; }
-              }
-            };
-          }
-        };
-      },
-      insert: function(row) {
-        return {
-          select: function() {
-            return {
-              single: async function() {
-                try {
-                  var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*';
-                  var res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-                    body: JSON.stringify(row)
-                  });
-                  var data = await res.json();
-                  if (!res.ok) return { data: null, error: data };
-                  return { data: data[0] || data, error: null };
-                } catch(e) { return { data: null, error: { message: e.message } }; }
-              }
-            };
-          }
-        };
-      },
-      update: function(row) {
-        return {
-          eq: function(col, val) {
-            return async function() {
-              try {
-                var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=eq.' + encodeURIComponent(val);
-                var res = await fetch(url, {
-                  method: 'PATCH',
-                  headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-                  body: JSON.stringify(row)
-                });
-                var data = await res.json();
-                if (!res.ok) return { data: null, error: data };
-                return { data: data, error: null };
-              } catch(e) { return { data: null, error: { message: e.message } }; }
-            };
-          }
-        };
-      },
-      delete: function() {
-        return {
-          eq: function(col, val) {
-            return async function() {
-              try {
-                var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=eq.' + encodeURIComponent(val);
-                var res = await fetch(url, { 
-                  method: 'DELETE', 
-                  headers: { 
-                    'apikey': SUPABASE_KEY, 
-                    'Authorization': 'Bearer ' + SUPABASE_KEY,
-                    'Prefer': 'return=representation'
-                  }
-                });
-                var data = await res.json();
-                console.log('🗑 DELETE запрос:', url, 'Ответ:', res.status, data);
-                if (!res.ok) return { data: null, error: data };
-                return { data: data, error: null };
-              } catch(e) { 
-                console.error('❌ DELETE ошибка:', e);
-                return { data: null, error: { message: e.message } }; 
-              }
-            };
-          },
-          in: function(col, vals) {
-            return async function() {
-              try {
-                var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=in.(' + vals.join(',') + ')';
-                var res = await fetch(url, { 
-                  method: 'DELETE', 
-                  headers: { 
-                    'apikey': SUPABASE_KEY, 
-                    'Authorization': 'Bearer ' + SUPABASE_KEY,
-                    'Prefer': 'return=representation'
-                  }
-                });
-                var data = await res.json();
-                if (!res.ok) return { data: null, error: data };
-                return { data: data, error: null };
-              } catch(e) { return { data: null, error: { message: e.message } }; }
-            };
-          }
-        };
-      },
-      upsert: function(row) {
-        return async function() {
-          try {
-            var url = SUPABASE_URL + '/rest/v1/' + table;
-            var res = await fetch(url, {
-              method: 'POST',
-              headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-              body: JSON.stringify(row)
-            });
-            return { error: res.ok ? null : { message: 'Upsert failed' } };
-          } catch(e) { return { error: { message: e.message } }; }
-        };
-      }
-    };
-  }
-};
 
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
@@ -615,9 +492,16 @@ async function loadCartList() {
   try {
     var savedCartId = localStorage.getItem('taskflow_cart_list_id');
     if (!savedCartId) { renderCartJoin(); return; }
-    var result = await supabase.from('shopping_lists').select('*').eq('id', savedCartId).single();
-    if (result.error || !result.data) { localStorage.removeItem('taskflow_cart_list_id'); renderCartJoin(); return; }
-    currentCartList = result.data;
+    
+    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*&id=eq.' + savedCartId;
+    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    
+    if (!res.ok) { renderCartJoin(); return; }
+    
+    var data = await res.json();
+    if (!data || data.length === 0) { localStorage.removeItem('taskflow_cart_list_id'); renderCartJoin(); return; }
+    
+    currentCartList = data[0];
     renderCartActive();
     await loadCartItems();
   } catch(e) { console.error('Load cart error:', e); renderCartJoin(); }
@@ -627,6 +511,7 @@ async function loadCartItems() {
   try {
     if (!currentCartList) return;
     var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
+    console.log('📥 GET:', url);
     var res = await fetch(url, { 
       headers: { 
         'apikey': SUPABASE_KEY, 
@@ -634,35 +519,22 @@ async function loadCartItems() {
         'Cache-Control': 'no-cache'
       } 
     });
-    
-    if (!res.ok) {
-      console.error('❌ Load cart error:', res.status, res.statusText);
-      return;
-    }
-    
+    console.log('📥 Ответ:', res.status);
+    if (!res.ok) return;
     var newData = await res.json();
-    console.log('📥 Загружено с сервера:', newData.length, 'товаров');
+    console.log('📦 Товаров:', newData.length);
     
-    // Фильтруем локально удалённые
-    newData = newData.filter(function(item) { 
-      return !deletedItemIds.has(item.id); 
-    });
+    newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
     
-    // Сравниваем для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
-      if (changes.length > 0) { 
-        console.log('🔔 Изменения:', changes);
-        notifyCartChanges(changes); 
-      }
+      if (changes.length > 0) notifyCartChanges(changes);
     }
     
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     renderCartItems();
-  } catch(e) { 
-    console.error('❌ Load items error:', e); 
-  }
+  } catch(e) { console.error('Load error:', e); }
 }
 
 function compareCartStates(oldItems, newItems) {
@@ -703,11 +575,27 @@ async function createCartList(name) {
   try {
     if (!name) { toast('Введите название'); return; }
     var code = generateCartCode();
-    var result = await supabase.from('shopping_lists').insert({ name: name, invite_code: code }).select().single();
-    if (result.error) { toast('❌ ' + (result.error.message || 'Ошибка')); return; }
-    await supabase.from('shopping_list_members').insert({ list_id: result.data.id, user_id: userId, role: 'owner' });
-    currentCartList = result.data;
-    localStorage.setItem('taskflow_cart_list_id', result.data.id);
+    
+    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*';
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: JSON.stringify({ name: name, invite_code: code })
+    });
+    
+    if (!res.ok) { toast('❌ Ошибка'); return; }
+    
+    var data = await res.json();
+    var list = data[0];
+    
+    await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'owner' })
+    });
+    
+    currentCartList = list;
+    localStorage.setItem('taskflow_cart_list_id', list.id);
     cartItems = [];
     lastCartSnapshot = [];
     deletedItemIds.clear();
@@ -720,16 +608,29 @@ async function createCartList(name) {
 async function joinCartList(code) {
   try {
     if (!code) { toast('Введите код'); return; }
-    var result = await supabase.from('shopping_lists').select('*').eq('invite_code', code.toUpperCase().trim()).single();
-    if (result.error || !result.data) { toast('❌ Корзина не найдена'); return; }
-    await supabase.from('shopping_list_members').upsert({ list_id: result.data.id, user_id: userId, role: 'member' });
-    currentCartList = result.data;
-    localStorage.setItem('taskflow_cart_list_id', result.data.id);
+    var url = SUPABASE_URL + '/rest/v1/shopping_lists?select=*&invite_code=eq.' + code.toUpperCase().trim();
+    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    
+    if (!res.ok) { toast('❌ Ошибка'); return; }
+    
+    var data = await res.json();
+    if (!data || data.length === 0) { toast('❌ Корзина не найдена'); return; }
+    
+    var list = data[0];
+    
+    await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'member' })
+    });
+    
+    currentCartList = list;
+    localStorage.setItem('taskflow_cart_list_id', list.id);
     lastCartSnapshot = null;
     deletedItemIds.clear();
     renderCartActive();
     await loadCartItems();
-    toast('✅ Подключились к ' + result.data.name);
+    toast('✅ Подключились к ' + list.name);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -737,7 +638,10 @@ async function leaveCartList() {
   try {
     if (!currentCartList) return;
     if (!confirm('Выйти из "' + currentCartList.name + '"?')) return;
-    await supabase.from('shopping_list_members').delete().eq('list_id', currentCartList.id).eq('user_id', userId);
+    await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members?list_id=eq.' + currentCartList.id + '&user_id=eq.' + userId, { 
+      method: 'DELETE', 
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
     currentCartList = null; cartItems = []; lastCartSnapshot = null;
     deletedItemIds.clear();
     localStorage.removeItem('taskflow_cart_list_id');
@@ -755,31 +659,50 @@ async function addCartItem() {
     var name = nameInput.value.trim();
     if (!name) { toast('Введите название'); return; }
     
-    var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', added_by: userId };
+    var item = { 
+      list_id: currentCartList.id, 
+      name: name, 
+      quantity: qtyInput.value || '1', 
+      unit: unitInput.value || 'шт', 
+      added_by: userId 
+    };
     
-    console.log('➕ Добавляем товар:', item);
+    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*';
+    console.log('➕ POST:', url, item);
     
-    var result = await supabase.from('shopping_items').insert(item).select().single();
-    if (result.error) { 
-      console.error('❌ Ошибка добавления:', result.error);
-      toast('❌ ' + result.error.message); 
-      return; 
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 
+        'apikey': SUPABASE_KEY, 
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(item)
+    });
+    
+    console.log('➕ Ответ:', res.status);
+    
+    if (!res.ok) {
+      var err = await res.text();
+      console.error('❌ Ошибка:', err);
+      toast('❌ Ошибка: ' + res.status);
+      return;
     }
     
-    if (result.data) {
-      cartItems.push(result.data);
+    var data = await res.json();
+    console.log('✅ Добавлено:', data);
+    
+    if (data && data[0]) {
+      cartItems.push(data[0]);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
-      console.log('✅ Товар добавлен:', result.data);
       toast('✅ ' + name);
     }
     
     nameInput.value = '';
     qtyInput.value = '1';
-  } catch(e) { 
-    console.error('❌ Ошибка addCartItem:', e);
-    toast('❌ ' + e.message); 
-  }
+  } catch(e) { console.error('Add error:', e); toast('❌ ' + e.message); }
 }
 
 async function deleteCartItem(id) {
@@ -794,40 +717,44 @@ async function deleteCartItem(id) {
       } 
     }
     if (!deletedItem) {
-      console.error('❌ Товар не найден для удаления:', id);
+      console.error('❌ Товар не найден:', id);
       return;
     }
     
-    console.log('🗑 Удаляем товар:', deletedItem.name, 'ID:', id);
+    console.log('🗑 Удаляем:', deletedItem.name, 'ID:', id);
     
-    // Локально удаляем сразу
+    var url = SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id;
+    console.log('📤 DELETE URL:', url);
+    
+    var res = await fetch(url, { 
+      method: 'DELETE', 
+      headers: { 
+        'apikey': SUPABASE_KEY, 
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Prefer': 'return=representation'
+      }
+    });
+    
+    console.log('📥 DELETE ответ:', res.status, res.statusText);
+    
+    if (!res.ok) {
+      var errText = await res.text();
+      console.error('❌ DELETE ошибка:', errText);
+      toast('❌ Ошибка удаления: ' + res.status);
+      return;
+    }
+    
     deletedItemIds.add(id);
     cartItems.splice(deletedIndex, 1);
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     renderCartItems();
     
-    // Отправляем на сервер
-    var result = await supabase.from('shopping_items').delete().eq('id', id);
-    
-    console.log('📤 DELETE результат:', result);
-    
-    if (result.error) {
-      // Ошибка на сервере - откат
-      console.error('❌ Ошибка удаления на сервере:', result.error);
-      deletedItemIds.delete(id);
-      cartItems.splice(deletedIndex, 0, deletedItem);
-      lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-      renderCartItems();
-      toast('❌ Ошибка удаления: ' + (result.error.message || 'неизвестная'));
-      return;
-    }
-    
-    console.log('✅ Удалено на сервере');
+    console.log('✅ Удалено успешно');
     toast('🗑 ' + deletedItem.name);
     
   } catch(e) { 
-    console.error('❌ Ошибка deleteCartItem:', e);
-    toast('❌ Ошибка: ' + e.message); 
+    console.error('❌ Delete error:', e);
+    toast('❌ ' + e.message); 
   }
 }
 
@@ -926,7 +853,6 @@ function showError(msg) { var b = document.getElementById('errorBanner'); b.text
 function openModal(id) { var m = document.getElementById(id); if (m) m.classList.add('active'); }
 function closeModal(id) { var m = document.getElementById(id); if (m) m.classList.remove('active'); }
 
-// ===== SWIPE + FAB =====
 var app = document.getElementById('app');
 var taskFab = document.getElementById('taskFab');
 
@@ -965,7 +891,6 @@ app.addEventListener('touchend', function() {
   updateFabVisibility();
 });
 
-// ===== RENDER =====
 function render() {
   try { renderCategories(); renderTasks(); updateCounts(); applySettings(); } catch(e) { showError('Ошибка: ' + e.message); }
 }
@@ -1088,7 +1013,6 @@ function filterByCategory(id) {
   if (currentPanel !== 1) { currentPanel = 1; app.style.transform = 'translateX(' + (-window.innerWidth) + 'px)'; updateFabVisibility(); }
 }
 
-// ===== TASKS =====
 function openTaskModal() {
   editingTaskId = null;
   document.getElementById('taskModalTitle').textContent = 'Новая задача';
@@ -1240,7 +1164,6 @@ function deleteTask() {
   toast('Задача удалена');
 }
 
-// ===== CATEGORIES =====
 function openCategoryModal() {
   editingCatId = null;
   document.getElementById('catModalTitle').textContent = 'Новая категория';
@@ -1294,7 +1217,6 @@ function deleteCategory(id) {
   toast('Категория удалена');
 }
 
-// ===== SETTINGS =====
 function openSettings() { openModal('settingsModal'); }
 function applySettings() {
   document.body.classList.toggle('light', state.settings.theme === 'light');
@@ -1391,7 +1313,6 @@ function deleteTag(id) {
   toast('Метка удалена');
 }
 
-// ===== NOTIFICATIONS =====
 function scheduleNotif() {
   for (var i = 0; i < notifTimers.length; i++) clearTimeout(notifTimers[i]);
   notifTimers = [];
@@ -1466,7 +1387,6 @@ var modals = document.querySelectorAll('.modal');
 for (var i = 0; i < modals.length; i++) { (function(m) { m.addEventListener('click', function(e) { if (e.target === m) m.classList.remove('active'); }); })(modals[i]); }
 document.getElementById('searchInput').addEventListener('input', renderTasks);
 
-// ===== START =====
 try {
   initNativeNotifications();
   userId = getUserId();
@@ -1475,7 +1395,6 @@ try {
   scheduleNotif();
   updateFabVisibility();
   loadCartList();
-  // Увеличена частота polling до 3 секунд для быстрой синхронизации
   cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
