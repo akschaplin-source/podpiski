@@ -135,7 +135,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .toggle.on::after{transform:translateX(20px)}
 .empty-state{text-align:center;padding:60px 20px;color:var(--text2)}
 .empty-icon{font-size:48px;margin-bottom:12px;opacity:0.5}
-.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity 0.3s;pointer-events:none}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 .toast.cart-toast{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white;border-color:var(--cart)}
 .tag-manager-item{display:flex;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;gap:10px}
@@ -487,7 +487,6 @@ var currentCartList = null;
 var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
-var lastCartUpdateByMe = 0;
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -610,23 +609,31 @@ async function loadCartList() {
 async function loadCartItems() {
   try {
     if (!currentCartList) return;
-    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
-    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    // Добавляем timestamp чтобы избежать кеша
+    var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc&t=' + Date.now();
+    var res = await fetch(url, { 
+      headers: { 
+        'apikey': SUPABASE_KEY, 
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Cache-Control': 'no-cache'
+      } 
+    });
     var newData = res.ok ? await res.json() : [];
     
-    var isMyChange = (Date.now() - lastCartUpdateByMe) < 3000;
-    
+    // Сравниваем с предыдущим снимком для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
-      if (changes.length > 0 && !isMyChange) {
+      if (changes.length > 0) {
         notifyCartChanges(changes);
-        cartItems = newData;
       }
-    } else {
-      cartItems = newData;
     }
     
+    // ВСЕГДА обновляем локальные данные из сервера
+    cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
+    
+    // Обновляем UI если мы на панели корзины
+    renderCartItems();
   } catch(e) {
     console.error('Load items error:', e);
   }
@@ -758,12 +765,15 @@ async function addCartItem() {
     var result = await supabase.from('shopping_items').insert(item).select().single();
     if (result.error) { toast('❌ ' + (result.error.message || 'Ошибка добавления')); return; }
     
-    lastCartUpdateByMe = Date.now();
-    cartItems.push(result.data);
+    // Ждём подтверждения от сервера и обновляем снимок
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    lastCartSnapshot.push(result.data);
+    
     nameInput.value = '';
     qtyInput.value = '1';
-    renderCartItems();
+    
+    // Принудительно перезагружаем с сервера
+    await loadCartItems();
     toast('✅ Добавлено: ' + name);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
@@ -776,46 +786,35 @@ async function toggleCartItem(id) {
     }
     if (!item) return;
     
-    item.checked = !item.checked;
-    renderCartItems();
-    
-    lastCartUpdateByMe = Date.now();
-    var result = await supabase.from('shopping_items').update({ checked: item.checked }).eq('id', id);
+    var result = await supabase.from('shopping_items').update({ checked: !item.checked }).eq('id', id);
     
     if (result.error) {
-      item.checked = !item.checked;
-      renderCartItems();
       toast('❌ Ошибка: ' + (result.error.message || 'не удалось обновить'));
       return;
     }
     
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    // Принудительно перезагружаем с сервера
+    await loadCartItems();
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
 
 async function deleteCartItem(id) {
   try {
     var deletedItem = null;
-    var deletedIndex = -1;
     for (var i = 0; i < cartItems.length; i++) {
-      if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; }
+      if (cartItems[i].id === id) { deletedItem = cartItems[i]; break; }
     }
     if (!deletedItem) return;
     
-    cartItems.splice(deletedIndex, 1);
-    renderCartItems();
-    
-    lastCartUpdateByMe = Date.now();
     var result = await supabase.from('shopping_items').delete().eq('id', id);
     
     if (result.error) {
-      cartItems.splice(deletedIndex, 0, deletedItem);
-      renderCartItems();
       toast('❌ Ошибка: ' + (result.error.message || 'не удалось удалить'));
       return;
     }
     
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    // Принудительно перезагружаем с сервера
+    await loadCartItems();
     toast('🗑 Удалено: ' + deletedItem.name);
   } catch(e) { toast('❌ Ошибка: ' + e.message); }
 }
@@ -826,22 +825,16 @@ async function clearCheckedItems() {
     var checkedItems = cartItems.filter(function(i) { return i.checked; });
     var checkedIds = checkedItems.map(function(i) { return i.id; });
     
-    cartItems = cartItems.filter(function(i) { return !i.checked; });
-    renderCartItems();
-    
-    lastCartUpdateByMe = Date.now();
-    
     if (checkedIds.length > 0) {
       var result = await supabase.from('shopping_items').delete().in('id', checkedIds);
       if (result.error) {
-        cartItems = cartItems.concat(checkedItems);
-        renderCartItems();
         toast('❌ Ошибка удаления');
         return;
       }
     }
     
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    // Принудительно перезагружаем с сервера
+    await loadCartItems();
     toast('Отмеченные удалены (' + checkedItems.length + ')');
   } catch(e) { toast('❌ Ошибка'); }
 }
@@ -879,8 +872,6 @@ function renderCartActive() {
     for (var i = 0; i < UNITS.length; i++) html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
     html += '</select><button onclick="addCartItem()">+</button></div>';
     html += '<div id="cartItemsList"></div>';
-    var checkedCount = cartItems.filter(function(i) { return i.checked; }).length;
-    if (checkedCount > 0) html += '<button class="btn-secondary" onclick="clearCheckedItems()" style="width:100%;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px">🗑 Удалить отмеченные (' + checkedCount + ')</button>';
     document.getElementById('cartContent').innerHTML = html;
     renderCartItems();
   } catch(e) {
@@ -1559,7 +1550,7 @@ try {
   render();
   scheduleNotif();
   loadCartList();
-  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems().then(renderCartItems); }, 5000);
+  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
   console.error(e);
