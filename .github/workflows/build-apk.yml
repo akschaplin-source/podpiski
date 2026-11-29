@@ -43,11 +43,12 @@ jobs:
           ls -la www/lib/
           wc -l www/lib/supabase.js
 
-      - name: Create Capacitor project
+           - name: Create Capacitor project
         run: |
+          mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor/filesystem
           npx cap init "TaskManager" "com.taskmanager.app" --web-dir=www
           npx cap add android
           npx cap sync android
