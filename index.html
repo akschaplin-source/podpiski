@@ -354,6 +354,10 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 var SUPABASE_URL = 'https://jmiveulrntqggyusnqya.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
+console.log('=== TASKFLOW START ===');
+console.log('URL:', SUPABASE_URL);
+console.log('Key:', SUPABASE_KEY.substring(0, 20) + '...');
+
 var supabase = {
   from: function(table) {
     return {
@@ -421,18 +425,40 @@ var supabase = {
             return async function() {
               try {
                 var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=eq.' + encodeURIComponent(val);
-                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-                return { error: res.ok ? null : { message: 'Delete failed' } };
-              } catch(e) { return { error: { message: e.message } }; }
+                var res = await fetch(url, { 
+                  method: 'DELETE', 
+                  headers: { 
+                    'apikey': SUPABASE_KEY, 
+                    'Authorization': 'Bearer ' + SUPABASE_KEY,
+                    'Prefer': 'return=representation'
+                  }
+                });
+                var data = await res.json();
+                console.log('🗑 DELETE запрос:', url, 'Ответ:', res.status, data);
+                if (!res.ok) return { data: null, error: data };
+                return { data: data, error: null };
+              } catch(e) { 
+                console.error('❌ DELETE ошибка:', e);
+                return { data: null, error: { message: e.message } }; 
+              }
             };
           },
           in: function(col, vals) {
             return async function() {
               try {
-                var url = SUPABASE_URL + '/rest/v1/' + table + '?' + col + '=in.(' + vals.join(',') + ')';
-                var res = await fetch(url, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-                return { error: res.ok ? null : { message: 'Delete failed' } };
-              } catch(e) { return { error: { message: e.message } }; }
+                var url = SUPABASE_URL + '/rest/v1/' + table + '?select=*&' + col + '=in.(' + vals.join(',') + ')';
+                var res = await fetch(url, { 
+                  method: 'DELETE', 
+                  headers: { 
+                    'apikey': SUPABASE_KEY, 
+                    'Authorization': 'Bearer ' + SUPABASE_KEY,
+                    'Prefer': 'return=representation'
+                  }
+                });
+                var data = await res.json();
+                if (!res.ok) return { data: null, error: data };
+                return { data: data, error: null };
+              } catch(e) { return { data: null, error: { message: e.message } }; }
             };
           }
         };
@@ -601,22 +627,42 @@ async function loadCartItems() {
   try {
     if (!currentCartList) return;
     var url = SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc';
-    var res = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
-    if (!res.ok) return;
+    var res = await fetch(url, { 
+      headers: { 
+        'apikey': SUPABASE_KEY, 
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Cache-Control': 'no-cache'
+      } 
+    });
+    
+    if (!res.ok) {
+      console.error('❌ Load cart error:', res.status, res.statusText);
+      return;
+    }
+    
     var newData = await res.json();
+    console.log('📥 Загружено с сервера:', newData.length, 'товаров');
     
-    // Фильтруем удалённые
-    newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
+    // Фильтруем локально удалённые
+    newData = newData.filter(function(item) { 
+      return !deletedItemIds.has(item.id); 
+    });
     
+    // Сравниваем для уведомлений
     if (lastCartSnapshot !== null) {
       var changes = compareCartStates(lastCartSnapshot, newData);
-      if (changes.length > 0) { notifyCartChanges(changes); }
+      if (changes.length > 0) { 
+        console.log('🔔 Изменения:', changes);
+        notifyCartChanges(changes); 
+      }
     }
     
     cartItems = newData;
     lastCartSnapshot = JSON.parse(JSON.stringify(newData));
     renderCartItems();
-  } catch(e) { console.error('Load items error:', e); }
+  } catch(e) { 
+    console.error('❌ Load items error:', e); 
+  }
 }
 
 function compareCartStates(oldItems, newItems) {
@@ -711,44 +757,78 @@ async function addCartItem() {
     
     var item = { list_id: currentCartList.id, name: name, quantity: qtyInput.value || '1', unit: unitInput.value || 'шт', added_by: userId };
     
+    console.log('➕ Добавляем товар:', item);
+    
     var result = await supabase.from('shopping_items').insert(item).select().single();
-    if (result.error) { toast('❌ ' + result.error.message); return; }
+    if (result.error) { 
+      console.error('❌ Ошибка добавления:', result.error);
+      toast('❌ ' + result.error.message); 
+      return; 
+    }
     
     if (result.data) {
       cartItems.push(result.data);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
+      console.log('✅ Товар добавлен:', result.data);
       toast('✅ ' + name);
     }
     
     nameInput.value = '';
     qtyInput.value = '1';
-  } catch(e) { toast('❌ ' + e.message); }
+  } catch(e) { 
+    console.error('❌ Ошибка addCartItem:', e);
+    toast('❌ ' + e.message); 
+  }
 }
 
 async function deleteCartItem(id) {
   try {
     var deletedItem = null;
     var deletedIndex = -1;
-    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; } }
-    if (!deletedItem) return;
-    
-    deletedItemIds.add(id);
-    cartItems.splice(deletedIndex, 1);
-    renderCartItems();
-    
-    var result = await supabase.from('shopping_items').delete().eq('id', id);
-    if (result.error) {
-      deletedItemIds.delete(id);
-      cartItems.splice(deletedIndex, 0, deletedItem);
-      renderCartItems();
-      toast('❌ Ошибка удаления');
+    for (var i = 0; i < cartItems.length; i++) { 
+      if (cartItems[i].id === id) { 
+        deletedItem = cartItems[i]; 
+        deletedIndex = i; 
+        break; 
+      } 
+    }
+    if (!deletedItem) {
+      console.error('❌ Товар не найден для удаления:', id);
       return;
     }
     
+    console.log('🗑 Удаляем товар:', deletedItem.name, 'ID:', id);
+    
+    // Локально удаляем сразу
+    deletedItemIds.add(id);
+    cartItems.splice(deletedIndex, 1);
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+    renderCartItems();
+    
+    // Отправляем на сервер
+    var result = await supabase.from('shopping_items').delete().eq('id', id);
+    
+    console.log('📤 DELETE результат:', result);
+    
+    if (result.error) {
+      // Ошибка на сервере - откат
+      console.error('❌ Ошибка удаления на сервере:', result.error);
+      deletedItemIds.delete(id);
+      cartItems.splice(deletedIndex, 0, deletedItem);
+      lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
+      renderCartItems();
+      toast('❌ Ошибка удаления: ' + (result.error.message || 'неизвестная'));
+      return;
+    }
+    
+    console.log('✅ Удалено на сервере');
     toast('🗑 ' + deletedItem.name);
-  } catch(e) { toast('❌ ' + e.message); }
+    
+  } catch(e) { 
+    console.error('❌ Ошибка deleteCartItem:', e);
+    toast('❌ Ошибка: ' + e.message); 
+  }
 }
 
 function renderCartJoin() {
@@ -1395,7 +1475,8 @@ try {
   scheduleNotif();
   updateFabVisibility();
   loadCartList();
-  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 5000);
+  // Увеличена частота polling до 3 секунд для быстрой синхронизации
+  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
   console.error(e);
