@@ -92,6 +92,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .form-group label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase}
 .form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px 14px;border-radius:10px;color:var(--text);outline:none;font-size:14px;font-family:inherit}
 .form-group textarea{resize:vertical;min-height:80px}
+.form-group input[type="password"]{font-family:monospace;letter-spacing:2px}
 .color-picker-row{display:flex;gap:8px;flex-wrap:wrap}
 .color-option{width:36px;height:36px;border-radius:10px;cursor:pointer;border:3px solid transparent}
 .color-option.selected{border-color:var(--text)}
@@ -104,6 +105,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .btn-secondary{background:var(--bg3);color:var(--text)}
 .btn-danger{background:rgba(248,81,73,0.15);color:var(--danger)}
 .btn-cart{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
+.btn-cloud{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white}
 .detail-title{font-size:20px;font-weight:700;margin-bottom:12px}
 .detail-desc{font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:20px}
 .detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
@@ -117,16 +119,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .comment-input{display:flex;gap:8px;margin-top:12px}
 .comment-input input{flex:1;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);outline:none;font-size:14px}
 .comment-input button{background:var(--accent);border:none;padding:12px 16px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
-.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.calendar-nav{width:36px;height:36px;border-radius:10px;border:none;background:var(--bg3);color:var(--text);cursor:pointer;font-size:18px}
-.calendar-month{font-size:16px;font-weight:700}
-.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.calendar-day-name{text-align:center;font-size:11px;color:var(--text2);font-weight:600;padding:8px 0}
-.calendar-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:13px;cursor:pointer;background:var(--bg);position:relative}
-.calendar-day.today{background:var(--accent);color:white;font-weight:700}
-.calendar-day.has-tasks::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--accent2)}
-.calendar-day.other-month{opacity:0.3}
-.calendar-day-tasks{margin-top:16px}
 .setting-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
 .setting-label{font-size:14px;font-weight:500}
 .setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
@@ -139,6 +131,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 .toast.cart-toast{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white;border-color:var(--cart)}
+.toast.cloud-toast{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white;border-color:#8b5cf6}
 .tag-manager-item{display:flex;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;gap:10px}
 .tag-manager-item .tag-color{width:24px;height:24px;border-radius:6px;flex-shrink:0}
 .tag-manager-item .tag-name{flex:1;font-size:14px;font-weight:500}
@@ -153,12 +146,24 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .nav-dots{display:flex;justify-content:center;gap:8px;padding:8px;background:var(--bg2);border-top:1px solid var(--border)}
 .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all 0.3s}
 .nav-dot.active{background:var(--accent);width:24px;border-radius:4px}
+.backup-btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.backup-btns button{flex:1;min-width:120px;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;font-size:13px}
 .cart-input{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px}
 .cart-input:focus{border-color:var(--cart);outline:none}
 .cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
 .cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
 .cart-btn-secondary{background:var(--bg3);color:var(--text)}
 .user-badge{display:inline-block;background:var(--accent);color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;margin-left:8px}
+.cloud-info{background:rgba(139,92,246,0.1);border:1px solid #8b5cf6;border-radius:10px;padding:12px;margin-top:12px;font-size:12px;color:var(--text2);line-height:1.5}
+.cloud-info strong{color:#a78bfa}
+.backup-list{max-height:300px;overflow-y:auto;margin:12px 0}
+.backup-item{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.backup-item-info{flex:1}
+.backup-item-date{font-size:12px;color:var(--text2)}
+.backup-item-size{font-size:11px;color:var(--text2)}
+.backup-item button{margin-left:8px;padding:8px 12px;border-radius:8px;border:none;font-size:12px;cursor:pointer;font-weight:600}
+.backup-item .restore-btn{background:var(--accent);color:white}
+.backup-item .delete-btn{background:var(--bg3);color:var(--danger)}
 </style>
 </head>
 <body>
@@ -287,12 +292,78 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <div class="modal-body">
+      <div class="setting-row" style="border:none">
+        <div style="flex:1">
+          <div class="setting-label">☁️ Облачное хранилище</div>
+          <div class="setting-desc">Зашифрованные бэкапы в Supabase (живут 3 дня)</div>
+        </div>
+      </div>
+      <div class="backup-btns">
+        <button class="btn-cloud" onclick="openCloudSaveModal()">☁️ Сохранить</button>
+        <button class="btn-cloud" onclick="openCloudLoadModal()" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">☁️ Загрузить</button>
+      </div>
+      <div class="cloud-info">
+        <strong>🔒 Шифрование AES-256-GCM</strong><br>
+        Данные шифруются на вашем устройстве паролем. 
+        Даже админ Supabase не сможет их прочитать. 
+        Забыли пароль = данные потеряны.
+      </div>
       <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
       <div class="setting-row" style="border:none"><div><div class="setting-label">Тест уведомления</div></div><button class="test-btn" onclick="testNotif()">🔔 Тест</button></div>
       <div class="setting-row" style="border:none;cursor:pointer" onclick="openTagManager()"><div><div class="setting-label">Управление метками</div></div><span style="color:var(--text2)">→</span></div>
       <div class="setting-row" style="border:none;cursor:pointer" onclick="resetData()"><div><div class="setting-label" style="color:var(--danger)">Сбросить данные</div></div><span style="color:var(--danger)">🗑</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="cloudSaveModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">☁️ Сохранить в облако</div>
+      <button class="modal-close" onclick="closeModal('cloudSaveModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:16px">
+        Данные будут зашифрованы вашим паролем и сохранены в Supabase на 3 дня.
+      </div>
+      <div class="form-group">
+        <label>Пароль для шифрования</label>
+        <input type="password" id="cloudSavePassword" placeholder="Минимум 4 символа" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Подтвердите пароль</label>
+        <input type="password" id="cloudSavePasswordConfirm" placeholder="Повторите пароль" autocomplete="off">
+      </div>
+      <div id="cloudSaveStatus" style="font-size:12px;color:var(--text2);margin-bottom:12px;min-height:16px"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('cloudSaveModal')">Отмена</button>
+      <button class="btn-cloud" onclick="doCloudSave()" id="cloudSaveBtn">🔒 Зашифровать и сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="cloudLoadModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">☁️ Загрузить из облака</div>
+      <button class="modal-close" onclick="closeModal('cloudLoadModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="cloudLoadStatus" style="font-size:12px;color:var(--text2);margin-bottom:12px;min-height:16px"></div>
+      <div id="cloudBackupList" class="backup-list"></div>
+      <div class="form-group" id="cloudPasswordGroup" style="display:none">
+        <label>Пароль для расшифровки</label>
+        <input type="password" id="cloudLoadPassword" placeholder="Введите пароль" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-actions" id="cloudLoadActions">
+      <button class="btn-secondary" onclick="closeModal('cloudLoadModal')">Отмена</button>
+      <button class="btn-cloud" onclick="doCloudLoad()" id="cloudLoadBtn" style="display:none;background:linear-gradient(135deg,#06b6d4,#3b82f6)">🔓 Расшифровать и загрузить</button>
     </div>
   </div>
 </div>
@@ -346,7 +417,6 @@ var editingCatId = null;
 var selectedTags = [];
 var selectedColor = '#58a6ff';
 var selectedTagColor = '#58a6ff';
-var calDate = new Date();
 var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
@@ -356,7 +426,7 @@ var cartItems = [];
 var cartRefreshTimer = null;
 var lastCartSnapshot = null;
 var deletedItemIds = new Set();
-var lastSeenCreatedAt = localStorage.getItem('cart_last_seen_at') || '';
+var selectedCloudBackupId = null;
 
 var DEFAULT_TAGS = [
   { id: 'design', name: 'Design', color: '#58a6ff' },
@@ -369,6 +439,313 @@ var DEFAULT_TAGS = [
 var COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f778ba','#79c0ff','#56d364','#e3b341'];
 var UNITS = ['шт','кг','л','уп','бут','пач','короб'];
 
+// ===== КРИПТОГРАФИЯ (Web Crypto API) =====
+function arrayBufferToBase64(buffer) {
+  var bytes = new Uint8Array(buffer);
+  var binary = '';
+  for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(base64) {
+  var binary = atob(base64);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+async function deriveKey(password, salt) {
+  var enc = new TextEncoder();
+  var keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(password), 'PBKDF2', false, ['deriveBits', 'deriveKey']
+  );
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encryptData(data, password) {
+  var enc = new TextEncoder();
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var key = await deriveKey(password, salt);
+  var encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv },
+    key,
+    enc.encode(JSON.stringify(data))
+  );
+  return {
+    encrypted: arrayBufferToBase64(encrypted),
+    salt: arrayBufferToBase64(salt),
+    iv: arrayBufferToBase64(iv)
+  };
+}
+
+async function decryptData(payload, password) {
+  var dec = new TextDecoder();
+  var salt = base64ToArrayBuffer(payload.salt);
+  var iv = base64ToArrayBuffer(payload.iv);
+  var encrypted = base64ToArrayBuffer(payload.encrypted);
+  var key = await deriveKey(password, salt);
+  var decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: iv },
+    key,
+    encrypted
+  );
+  return JSON.parse(dec.decode(decrypted));
+}
+
+// ===== ОБЛАЧНЫЕ БЭКАПЫ =====
+function openCloudSaveModal() {
+  document.getElementById('cloudSavePassword').value = '';
+  document.getElementById('cloudSavePasswordConfirm').value = '';
+  document.getElementById('cloudSaveStatus').textContent = '';
+  document.getElementById('cloudSaveBtn').disabled = false;
+  openModal('cloudSaveModal');
+}
+
+async function doCloudSave() {
+  var pwd = document.getElementById('cloudSavePassword').value;
+  var pwd2 = document.getElementById('cloudSavePasswordConfirm').value;
+  var status = document.getElementById('cloudSaveStatus');
+  var btn = document.getElementById('cloudSaveBtn');
+  
+  if (pwd.length < 4) {
+    status.textContent = '❌ Пароль минимум 4 символа';
+    status.style.color = 'var(--danger)';
+    return;
+  }
+  if (pwd !== pwd2) {
+    status.textContent = '❌ Пароли не совпадают';
+    status.style.color = 'var(--danger)';
+    return;
+  }
+  
+  btn.disabled = true;
+  status.textContent = '🔐 Шифрование...';
+  status.style.color = 'var(--accent)';
+  
+  try {
+    // Собираем данные для бэкапа
+    var backupData = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      tasks: state.tasks,
+      categories: state.categories,
+      tags: state.tags,
+      settings: state.settings
+    };
+    
+    // Шифруем
+    var encrypted = await encryptData(backupData, pwd);
+    
+    status.textContent = '☁️ Отправка в облако...';
+    
+    // Удаляем старые бэкапы этого пользователя
+    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?user_id=eq.' + userId, {
+      method: 'DELETE',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    
+    // Сохраняем новый
+    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups', {
+      method: 'POST',
+      headers: { 
+        'apikey': SUPABASE_KEY, 
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        encrypted_data: encrypted.encrypted,
+        salt: encrypted.salt,
+        iv: encrypted.iv
+      })
+    });
+    
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    
+    status.textContent = '✅ Сохранено!';
+    status.style.color = 'var(--accent2)';
+    toast('☁️ Бэкап сохранён (3 дня)', true);
+    
+    setTimeout(function() { closeModal('cloudSaveModal'); }, 800);
+  } catch(e) {
+    status.textContent = '❌ Ошибка: ' + e.message;
+    status.style.color = 'var(--danger)';
+    btn.disabled = false;
+  }
+}
+
+function openCloudLoadModal() {
+  document.getElementById('cloudLoadPassword').value = '';
+  document.getElementById('cloudLoadStatus').textContent = '🔍 Поиск бэкапов...';
+  document.getElementById('cloudLoadStatus').style.color = 'var(--accent)';
+  document.getElementById('cloudBackupList').innerHTML = '';
+  document.getElementById('cloudPasswordGroup').style.display = 'none';
+  document.getElementById('cloudLoadBtn').style.display = 'none';
+  selectedCloudBackupId = null;
+  openModal('cloudLoadModal');
+  loadCloudBackups();
+}
+
+async function loadCloudBackups() {
+  var status = document.getElementById('cloudLoadStatus');
+  var list = document.getElementById('cloudBackupList');
+  
+  try {
+    // Очистка старых + получение актуальных
+    await fetch(SUPABASE_URL + '/rest/v1/rpc/cleanup_expired_backups', {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: '{}'
+    }).catch(function() {}); // Игнорируем если функция не создана
+    
+    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=id,created_at,expires_at&user_id=eq.' + userId + '&order=created_at.desc', {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    
+    var data = await res.json();
+    
+    if (!data || data.length === 0) {
+      status.textContent = '📭 У вас нет сохранённых бэкапов';
+      status.style.color = 'var(--text2)';
+      list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2)">Сохраните данные впервые через кнопку "Сохранить"</div>';
+      return;
+    }
+    
+    status.textContent = '📋 Найдено бэкапов: ' + data.length;
+    status.style.color = 'var(--accent2)';
+    
+    var html = '';
+    for (var i = 0; i < data.length; i++) {
+      var b = data[i];
+      var created = new Date(b.created_at).toLocaleString('ru-RU');
+      var expires = new Date(b.expires_at).toLocaleDateString('ru-RU');
+      html += '<div class="backup-item">' +
+        '<div class="backup-item-info">' +
+        '<div class="backup-item-date">📅 ' + created + '</div>' +
+        '<div class="backup-item-size">⏳ Действует до: ' + expires + '</div>' +
+        '</div>' +
+        '<button class="restore-btn" onclick="selectCloudBackup(\'' + b.id + '\', this)">Выбрать</button>' +
+        '<button class="delete-btn" onclick="deleteCloudBackup(\'' + b.id + '\')">✕</button>' +
+        '</div>';
+    }
+    list.innerHTML = html;
+  } catch(e) {
+    status.textContent = '❌ Ошибка: ' + e.message;
+    status.style.color = 'var(--danger)';
+  }
+}
+
+function selectCloudBackup(id, btn) {
+  selectedCloudBackupId = id;
+  // Снимаем выделение со всех кнопок
+  var btns = document.querySelectorAll('.backup-item .restore-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].textContent = 'Выбрать';
+    btns[i].style.background = 'var(--accent)';
+  }
+  // Выделяем выбранную
+  btn.textContent = '✓ Выбран';
+  btn.style.background = 'var(--accent2)';
+  // Показываем поле пароля
+  document.getElementById('cloudPasswordGroup').style.display = 'block';
+  document.getElementById('cloudLoadBtn').style.display = 'block';
+  document.getElementById('cloudLoadPassword').focus();
+}
+
+async function deleteCloudBackup(id) {
+  if (!confirm('Удалить этот бэкап из облака?')) return;
+  try {
+    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?id=eq.' + id, {
+      method: 'DELETE',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    toast('🗑 Бэкап удалён');
+    loadCloudBackups();
+  } catch(e) {
+    toast('❌ Ошибка: ' + e.message);
+  }
+}
+
+async function doCloudLoad() {
+  if (!selectedCloudBackupId) {
+    toast('❌ Выберите бэкап');
+    return;
+  }
+  var pwd = document.getElementById('cloudLoadPassword').value;
+  if (pwd.length < 4) {
+    toast('❌ Пароль минимум 4 символа');
+    return;
+  }
+  
+  var status = document.getElementById('cloudLoadStatus');
+  var btn = document.getElementById('cloudLoadBtn');
+  btn.disabled = true;
+  status.textContent = '🔐 Расшифровка...';
+  status.style.color = 'var(--accent)';
+  
+  try {
+    // Получаем зашифрованные данные
+    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=encrypted_data,salt,iv&id=eq.' + selectedCloudBackupId, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+    });
+    
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    
+    var data = await res.json();
+    if (!data || data.length === 0) throw new Error('Бэкап не найден');
+    
+    var backup = data[0];
+    var payload = {
+      encrypted: backup.encrypted_data,
+      salt: backup.salt,
+      iv: backup.iv
+    };
+    
+    // Расшифровываем
+    var decrypted = await decryptData(payload, pwd);
+    
+    // Проверяем структуру
+    if (!decrypted.tasks || !decrypted.categories) {
+      throw new Error('Неверная структура данных');
+    }
+    
+    // Применяем
+    state.tasks = decrypted.tasks;
+    state.categories = decrypted.categories;
+    state.tags = decrypted.tags || JSON.parse(JSON.stringify(DEFAULT_TAGS));
+    state.settings = decrypted.settings || { theme: 'dark', sound: true, notif: false };
+    
+    saveLocalState();
+    render();
+    scheduleNotif();
+    
+    status.textContent = '✅ Данные загружены!';
+    status.style.color = 'var(--accent2)';
+    toast('☁️ Данные восстановлены из облака', true);
+    
+    setTimeout(function() { closeModal('cloudLoadModal'); }, 800);
+  } catch(e) {
+    if (e.message && e.message.indexOf('decrypt') !== -1) {
+      status.textContent = '❌ Неверный пароль!';
+    } else {
+      status.textContent = '❌ Ошибка: ' + e.message;
+    }
+    status.style.color = 'var(--danger)';
+    btn.disabled = false;
+  }
+}
+
+// ===== НАТИВНЫЕ УВЕДОМЛЕНИЯ =====
 function initNativeNotifications() {
   try {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
@@ -420,7 +797,7 @@ function saveLocalState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
 }
 
-// ===== CART =====
+// ===== КОРЗИНА =====
 function generateCartCode() {
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var code = '';
@@ -456,24 +833,9 @@ async function loadCartItems() {
     var newData = await res.json();
     newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
     
-    var newFromOthers = newData.filter(function(item) {
-      return item.added_by !== userId && item.created_at > lastSeenCreatedAt;
-    });
-    
-    if (newFromOthers.length > 0) {
-      playSound();
-      var names = newFromOthers.map(function(i) { 
-        return i.name + ' (' + (i.author || 'друг') + ')'; 
-      }).join(', ');
-      toast('🆕 Добавлено: ' + names, true);
-      sendCartPushNotification('🆕 ' + names);
-      
-      var maxDate = '';
-      for (var i = 0; i < newFromOthers.length; i++) {
-        if (newFromOthers[i].created_at > maxDate) maxDate = newFromOthers[i].created_at;
-      }
-      lastSeenCreatedAt = maxDate;
-      localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
+    if (lastCartSnapshot !== null) {
+      var changes = compareCartStates(lastCartSnapshot, newData);
+      if (changes.length > 0) notifyCartChanges(changes);
     }
     
     cartItems = newData;
@@ -482,15 +844,60 @@ async function loadCartItems() {
   } catch(e) {}
 }
 
+function compareCartStates(oldItems, newItems) {
+  var changes = [];
+  var oldMap = {}, newMap = {};
+  for (var i = 0; i < oldItems.length; i++) oldMap[oldItems[i].id] = oldItems[i];
+  for (var i = 0; i < newItems.length; i++) newMap[newItems[i].id] = newItems[i];
+  for (var id in oldMap) { if (!newMap[id]) changes.push({ type: 'delete', item: oldMap[id] }); }
+  for (var id in newMap) {
+    if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] });
+    else if (oldMap[id].checked !== newMap[id].checked) {
+      changes.push({ type: newMap[id].checked ? 'checked' : 'unchecked', item: newMap[id] });
+    }
+  }
+  return changes;
+}
+
+function notifyCartChanges(changes) {
+  var hasNewItems = false;
+  var messages = [];
+  
+  for (var i = 0; i < changes.length; i++) {
+    var c = changes[i];
+    var author = c.item.author || 'Неизвестно';
+    
+    if (c.type === 'add') {
+      hasNewItems = true;
+      messages.push('➕ ' + c.item.name + ' (' + author + ')');
+    } else if (c.type === 'delete') {
+      messages.push('🗑 ' + c.item.name);
+    } else if (c.type === 'checked') {
+      messages.push('✅ Куплено: ' + c.item.name + ' (' + author + ')');
+    } else if (c.type === 'unchecked') {
+      messages.push('↩️ ' + c.item.name + ' (' + author + ')');
+    }
+  }
+  
+  for (var i = 0; i < messages.length; i++) toast(messages[i], true);
+  
+  // Звук и push ТОЛЬКО при добавлении нового товара
+  if (hasNewItems) {
+    playSound();
+    var addMessages = messages.filter(function(m) { return m.indexOf('➕') !== -1; });
+    sendCartPushNotification(addMessages.join('\n'));
+  }
+}
+
 function sendCartPushNotification(text) {
   if (NativeNotifications) {
     try {
       NativeNotifications.schedule({
-        notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '🛒 Корзина обновлена', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }]
+        notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '🛒 Новый товар!', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }]
       }).catch(function() {});
     } catch(e) {}
   } else if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('🛒 Корзина обновлена', { body: text }); } catch(e) {}
+    try { new Notification('🛒 Новый товар!', { body: text }); } catch(e) {}
   }
 }
 
@@ -514,8 +921,6 @@ async function createCartList(name) {
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
     cartItems = []; lastCartSnapshot = []; deletedItemIds.clear();
-    lastSeenCreatedAt = new Date().toISOString();
-    localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
     renderCartActive();
     await loadCartItems();
     toast('✅ Корзина! Код: ' + code);
@@ -540,8 +945,6 @@ async function joinCartList(code) {
     currentCartList = list;
     localStorage.setItem('taskflow_cart_list_id', list.id);
     lastCartSnapshot = null; deletedItemIds.clear();
-    lastSeenCreatedAt = new Date().toISOString();
-    localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
     renderCartActive();
     await loadCartItems();
     toast('✅ Подключились к ' + list.name);
@@ -590,10 +993,6 @@ async function addCartItem() {
       cartItems.push(data[0]);
       lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
       renderCartItems();
-      if (data[0].created_at > lastSeenCreatedAt) {
-        lastSeenCreatedAt = data[0].created_at;
-        localStorage.setItem('cart_last_seen_at', lastSeenCreatedAt);
-      }
       toast('✅ ' + name + ' (' + cartUsername + ')');
     }
     nameInput.value = ''; qtyInput.value = '1';
@@ -630,7 +1029,6 @@ async function toggleCartItem(id) {
     
     lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
     renderCartItems();
-    toast(item.checked ? '✅ Куплено: ' + item.name + ' (' + cartUsername + ')' : '↩️ ' + item.name);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
@@ -731,7 +1129,7 @@ function openCartSettings() {
       '<div style="color:var(--text2);margin-bottom:20px">Код подключения</div>' +
       '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + cartCode + '</div>' +
       '<div style="margin-bottom:20px;text-align:left">' +
-      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя (отображается у всех):</label>' +
+      '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя:</label>' +
       '<input type="text" id="settingsUserName" value="' + esc(cartUsername) + '" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-size:14px">' +
       '<button class="btn-primary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">💾 Сохранить имя</button>' +
       '</div>' +
@@ -751,7 +1149,7 @@ function updateCartUsername() {
     if (!newName) { toast('❌ Имя не может быть пустым'); return; }
     cartUsername = newName;
     localStorage.setItem(CART_USER_KEY, cartUsername);
-    toast('✅ Имя изменено: ' + cartUsername);
+    toast('✅ Имя: ' + cartUsername);
     closeModal('cartSettingsModal');
     if (currentCartList) renderCartActive();
   }
@@ -1281,38 +1679,17 @@ function sendBrowserNotif(t) {
   if (state.settings.sound) playSound();
 }
 
-// ===== ГРОМКИЙ ДВОЙНОЙ СИГНАЛ =====
 function playSound() {
   if (!state.settings.sound) return;
   try {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    var ctx = new Ctx();
-    
-    // Первый сигнал - громкий, высокий
-    var osc1 = ctx.createOscillator();
-    var gain1 = ctx.createGain();
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.type = 'square';
-    osc1.frequency.value = 1200;
-    gain1.gain.setValueAtTime(0.5, ctx.currentTime);
-    gain1.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-    osc1.start();
-    osc1.stop(ctx.currentTime + 0.15);
-    
-    // Второй сигнал через 0.2 секунды
-    var osc2 = ctx.createOscillator();
-    var gain2 = ctx.createGain();
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.type = 'square';
-    osc2.frequency.value = 1200;
-    gain2.gain.setValueAtTime(0.5, ctx.currentTime + 0.2);
-    gain2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
-    osc2.start(ctx.currentTime + 0.2);
-    osc2.stop(ctx.currentTime + 0.35);
-    
+    var ctx = new Ctx(), osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.start(); osc.stop(ctx.currentTime + 0.3);
   } catch(e) {}
 }
 
