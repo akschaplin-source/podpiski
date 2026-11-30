@@ -7,8 +7,8 @@
 <title>TaskFlow</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#c9d1d9;--text2:#8b949e;--accent:#58a6ff;--accent2:#3fb950;--danger:#f85149;--shadow:rgba(0,0,0,0.4);--cart:#f778ba}
-body.light{--bg:#f6f8fa;--bg2:#fff;--bg3:#f0f2f5;--border:#d0d7de;--text:#1f2328;--text2:#656d76;--accent:#0969da;--accent2:#1a7f37;--danger:#cf222e;--shadow:rgba(0,0,0,0.08);--cart:#d63384}
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:#30363d;--text:#c9d1d9;--text2:#8b949e;--accent:#58a6ff;--accent2:#3fb950;--danger:#f85149;--shadow:rgba(0,0,0,0.4);--note:#a78bfa}
+body.light{--bg:#f6f8fa;--bg2:#fff;--bg3:#f0f2f5;--border:#d0d7de;--text:#1f2328;--text2:#656d76;--accent:#0969da;--accent2:#1a7f37;--danger:#cf222e;--shadow:rgba(0,0,0,0.08);--note:#7c3aed}
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
 .app{display:flex;width:300vw;height:100vh;transition:transform 0.35s cubic-bezier(0.4,0,0.2,1)}
 .app.swiping{transition:none}
@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .header{padding:20px 20px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
 .header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .logo{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.logo-cart{background:linear-gradient(135deg,var(--cart),#bc8cff);-webkit-background-clip:text}
+.logo-note{background:linear-gradient(135deg,var(--note),#ec4899);-webkit-background-clip:text}
 .header-icons{display:flex;gap:8px}
 .icon-btn{width:40px;height:40px;border-radius:12px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
 .icon-btn:active{transform:scale(0.92)}
@@ -37,9 +37,9 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .search-box input{background:transparent;border:none;color:var(--text);outline:none;flex:1;font-size:14px}
 .right-title{font-size:22px;font-weight:800;margin-bottom:12px}
 .right-subtitle{font-size:13px;color:var(--text2);margin-bottom:16px}
-.task-card,.cart-item{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
-.task-card{border-left:4px solid var(--accent)}
-.task-card:active,.cart-item:active{transform:scale(0.98)}
+.task-card,.note-item{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.task-card{border-left:4px solid var(--accent);cursor:pointer}
+.task-card:active{transform:scale(0.98)}
 .task-card.overdue{border-left-color:var(--danger);background:rgba(248,81,73,0.05)}
 .task-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
 .task-checkbox{width:22px;height:22px;border:2px solid var(--border);border-radius:7px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:2px}
@@ -56,27 +56,20 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .priority-low{background:rgba(63,185,80,0.15);color:var(--accent2)}
 .task-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .task-tag{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:500}
-.cart-item{border-left:4px solid var(--cart);display:flex;align-items:center;gap:12px;padding:12px 14px}
-.cart-item.checked{opacity:0.6;background:rgba(247,120,186,0.05)}
-.cart-item.checked .cart-name{text-decoration:line-through}
-.cart-check{width:24px;height:24px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
-.cart-check.checked{background:var(--cart);border-color:var(--cart)}
-.cart-check.checked::after{content:'✓';color:white;font-size:14px;font-weight:700}
-.cart-info{flex:1;min-width:0}
-.cart-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cart-qty{font-size:12px;color:var(--text2);margin-top:2px}
-.cart-delete{width:32px;height:32px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:14px;flex-shrink:0}
-.cart-delete:active{background:var(--danger);color:white}
-.cart-add{background:var(--bg2);border:2px dashed var(--border);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
-.cart-add input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:14px;min-width:0}
-.cart-add button{background:var(--cart);border:none;color:white;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;flex-shrink:0}
-.cart-add select{background:var(--bg3);border:none;color:var(--text);padding:6px 8px;border-radius:6px;font-size:12px;flex-shrink:0}
-.cart-header-info{background:linear-gradient(135deg,rgba(247,120,186,0.15),rgba(188,140,255,0.15));border:1px solid var(--cart);border-radius:12px;padding:12px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
-.cart-header-info .cart-icon{font-size:24px}
-.cart-header-info .cart-info-block{flex:1;min-width:0}
-.cart-header-info .cart-list-name{font-weight:700;font-size:14px}
-.cart-header-info .cart-code{font-size:11px;color:var(--text2);cursor:pointer}
-.cart-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
+.note-item{border-left:4px solid var(--note);display:flex;align-items:flex-start;gap:12px}
+.note-text{flex:1;font-size:15px;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
+.note-author{font-size:11px;color:var(--note);margin-top:6px;font-weight:600}
+.note-delete{width:32px;height:32px;border-radius:8px;border:none;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:14px;flex-shrink:0}
+.note-delete:active{background:var(--danger);color:white}
+.note-add{background:var(--bg2);border:2px dashed var(--border);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;gap:8px;align-items:flex-end}
+.note-add textarea{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:14px;font-family:inherit;resize:none;min-height:40px;max-height:120px}
+.note-add button{background:var(--note);border:none;color:white;padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer;flex-shrink:0;font-size:14px}
+.note-header-info{background:linear-gradient(135deg,rgba(167,139,250,0.15),rgba(236,72,153,0.15));border:1px solid var(--note);border-radius:12px;padding:12px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.note-header-info .note-icon{font-size:24px}
+.note-header-info .note-info-block{flex:1;min-width:0}
+.note-header-info .note-list-name{font-weight:700;font-size:14px}
+.note-header-info .note-code{font-size:11px;color:var(--text2);cursor:pointer}
+.note-header-info button{background:var(--bg3);border:none;color:var(--text);padding:6px 10px;border-radius:8px;font-size:11px;cursor:pointer;flex-shrink:0}
 .fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;font-size:28px;cursor:pointer;box-shadow:0 8px 24px var(--shadow);display:flex;align-items:center;justify-content:center;z-index:50;transition:opacity 0.3s,transform 0.3s}
 .fab:active{transform:scale(0.9)}
 .fab.hidden{opacity:0;pointer-events:none;transform:scale(0.5)}
@@ -92,7 +85,6 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .form-group label{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase}
 .form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px 14px;border-radius:10px;color:var(--text);outline:none;font-size:14px;font-family:inherit}
 .form-group textarea{resize:vertical;min-height:80px}
-.form-group input[type="password"]{font-family:monospace;letter-spacing:2px}
 .color-picker-row{display:flex;gap:8px;flex-wrap:wrap}
 .color-option{width:36px;height:36px;border-radius:10px;cursor:pointer;border:3px solid transparent}
 .color-option.selected{border-color:var(--text)}
@@ -104,21 +96,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white}
 .btn-secondary{background:var(--bg3);color:var(--text)}
 .btn-danger{background:rgba(248,81,73,0.15);color:var(--danger)}
-.btn-cart{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
-.btn-cloud{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white}
-.detail-title{font-size:20px;font-weight:700;margin-bottom:12px}
-.detail-desc{font-size:14px;line-height:1.6;color:var(--text2);margin-bottom:20px}
-.detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
-.detail-label{color:var(--text2);font-size:13px}
-.comments-section{margin-top:20px}
-.comment{background:var(--bg);padding:12px;border-radius:10px;margin-bottom:8px}
-.comment-header{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
-.comment-author{font-weight:600;color:var(--accent)}
-.comment-time{color:var(--text2)}
-.comment-text{font-size:13px;line-height:1.5}
-.comment-input{display:flex;gap:8px;margin-top:12px}
-.comment-input input{flex:1;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);outline:none;font-size:14px}
-.comment-input button{background:var(--accent);border:none;padding:12px 16px;border-radius:10px;color:white;font-weight:600;cursor:pointer}
+.btn-note{background:linear-gradient(135deg,var(--note),#ec4899);color:white}
 .setting-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
 .setting-label{font-size:14px;font-weight:500}
 .setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
@@ -130,8 +108,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .empty-icon{font-size:48px;margin-bottom:12px;opacity:0.5}
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 8px 24px var(--shadow);opacity:0;transition:opacity 0.3s;pointer-events:none;max-width:90%;text-align:center}
 .toast.show{opacity:1}
-.toast.cart-toast{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white;border-color:var(--cart)}
-.toast.cloud-toast{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white;border-color:#8b5cf6}
+.toast.note-toast{background:linear-gradient(135deg,var(--note),#ec4899);color:white;border-color:var(--note)}
 .tag-manager-item{display:flex;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;gap:10px}
 .tag-manager-item .tag-color{width:24px;height:24px;border-radius:6px;flex-shrink:0}
 .tag-manager-item .tag-name{flex:1;font-size:14px;font-weight:500}
@@ -148,12 +125,11 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .nav-dot.active{background:var(--accent);width:24px;border-radius:4px}
 .backup-btns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .backup-btns button{flex:1;min-width:120px;padding:12px;border-radius:10px;border:none;font-weight:600;cursor:pointer;font-size:13px}
-.cart-input{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px}
-.cart-input:focus{border-color:var(--cart);outline:none}
-.cart-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
-.cart-btn-primary{background:linear-gradient(135deg,var(--cart),#bc8cff);color:white}
-.cart-btn-secondary{background:var(--bg3);color:var(--text)}
-.user-badge{display:inline-block;background:var(--accent);color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;margin-left:8px}
+.note-input{width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);margin-bottom:10px;font-size:14px}
+.note-input:focus{border-color:var(--note);outline:none}
+.note-btn{width:100%;padding:14px;border-radius:12px;border:none;font-weight:700;font-size:15px;cursor:pointer;margin-bottom:10px}
+.note-btn-primary{background:linear-gradient(135deg,var(--note),#ec4899);color:white}
+.note-btn-secondary{background:var(--bg3);color:var(--text)}
 .cloud-info{background:rgba(139,92,246,0.1);border:1px solid #8b5cf6;border-radius:10px;padding:12px;margin-top:12px;font-size:12px;color:var(--text2);line-height:1.5}
 .cloud-info strong{color:#a78bfa}
 .backup-list{max-height:300px;overflow-y:auto;margin:12px 0}
@@ -164,6 +140,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
 .backup-item button{margin-left:8px;padding:8px 12px;border-radius:8px;border:none;font-size:12px;cursor:pointer;font-weight:600}
 .backup-item .restore-btn{background:var(--accent);color:white}
 .backup-item .delete-btn{background:var(--bg3);color:var(--danger)}
+.btn-cloud{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white}
 </style>
 </head>
 <body>
@@ -195,7 +172,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
   <div class="panel" id="panel2">
     <div class="header">
       <div class="right-title" id="rightTitle">Все задачи</div>
-      <div class="right-subtitle" id="rightSubtitle">← Категории | Корзина →</div>
+      <div class="right-subtitle" id="rightSubtitle">← Категории | Заметки →</div>
       <div class="search-box"><span>🔍</span><input type="text" placeholder="Поиск задач..." id="searchInput"></div>
     </div>
     <div class="content" id="taskList"></div>
@@ -205,11 +182,11 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
   <div class="panel" id="panel3">
     <div class="header">
       <div class="header-top">
-        <div class="logo logo-cart">🛒 Корзина</div>
-        <div class="header-icons"><button class="icon-btn" onclick="openCartSettings()">⚙️</button></div>
+        <div class="logo logo-note">📝 Общие заметки</div>
+        <div class="header-icons"><button class="icon-btn" onclick="openNoteSettings()">⚙️</button></div>
       </div>
     </div>
-    <div class="content" id="cartContent"></div>
+    <div class="content" id="noteContent"></div>
     <div class="nav-dots"><div class="nav-dot"></div><div class="nav-dot"></div><div class="nav-dot active"></div></div>
   </div>
 </div>
@@ -295,7 +272,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <div class="setting-row" style="border:none">
         <div style="flex:1">
           <div class="setting-label">☁️ Облачное хранилище</div>
-          <div class="setting-desc">Зашифрованные бэкапы в Supabase (живут 3 дня)</div>
+          <div class="setting-desc">Зашифрованные бэкапы в Supabase (3 дня)</div>
         </div>
       </div>
       <div class="backup-btns">
@@ -303,17 +280,44 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
         <button class="btn-cloud" onclick="openCloudLoadModal()" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">☁️ Загрузить</button>
       </div>
       <div class="cloud-info">
-        <strong>🔒 Шифрование AES-256-GCM</strong><br>
-        Данные шифруются на вашем устройстве паролем. 
-        Даже админ Supabase не сможет их прочитать. 
-        Забыли пароль = данные потеряны.
+        <strong>🔒 AES-256-GCM</strong><br>
+        Данные шифруются паролем. Даже админ Supabase не прочитает. Забыли пароль = данные потеряны.
       </div>
       <div class="setting-row" style="margin-top:16px"><div><div class="setting-label">Тёмная тема</div></div><div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div></div>
       <div class="setting-row"><div><div class="setting-label">Звук</div></div><div class="toggle on" id="soundToggle" onclick="toggleSound()"></div></div>
-      <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
+      <div class="setting-row"><div><div class="setting-label">Уведомления</div><div class="setting-desc" id="notifDesc">Нажмите для включения</div></div><div class="toggle" id="notifToggle" onclick="toggleNotif()"></div></div>
       <div class="setting-row" style="border:none"><div><div class="setting-label">Тест уведомления</div></div><button class="test-btn" onclick="testNotif()">🔔 Тест</button></div>
       <div class="setting-row" style="border:none;cursor:pointer" onclick="openTagManager()"><div><div class="setting-label">Управление метками</div></div><span style="color:var(--text2)">→</span></div>
       <div class="setting-row" style="border:none;cursor:pointer" onclick="resetData()"><div><div class="setting-label" style="color:var(--danger)">Сбросить данные</div></div><span style="color:var(--danger)">🗑</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="noteSettingsModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Общие заметки</div>
+      <button class="modal-close" onclick="closeModal('noteSettingsModal')">✕</button>
+    </div>
+    <div class="modal-body" id="noteSettingsContent"></div>
+  </div>
+</div>
+
+<div class="modal" id="tagManagerModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Метки</div>
+      <button class="modal-close" onclick="closeModal('tagManagerModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="tagManagerList"></div>
+      <div class="add-tag-row">
+        <input type="text" placeholder="Название метки..." id="newTagName">
+        <div class="color-picker-row" id="tagColorPicker"></div>
+        <button onclick="addTag()">+</button>
+      </div>
     </div>
   </div>
 </div>
@@ -326,17 +330,9 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
       <button class="modal-close" onclick="closeModal('cloudSaveModal')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="font-size:13px;color:var(--text2);margin-bottom:16px">
-        Данные будут зашифрованы вашим паролем и сохранены в Supabase на 3 дня.
-      </div>
-      <div class="form-group">
-        <label>Пароль для шифрования</label>
-        <input type="password" id="cloudSavePassword" placeholder="Минимум 4 символа" autocomplete="off">
-      </div>
-      <div class="form-group">
-        <label>Подтвердите пароль</label>
-        <input type="password" id="cloudSavePasswordConfirm" placeholder="Повторите пароль" autocomplete="off">
-      </div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:16px">Данные будут зашифрованы паролем и сохранены на 3 дня.</div>
+      <div class="form-group"><label>Пароль</label><input type="password" id="cloudSavePassword" placeholder="Минимум 4 символа" autocomplete="off"></div>
+      <div class="form-group"><label>Подтвердите пароль</label><input type="password" id="cloudSavePasswordConfirm" placeholder="Повторите пароль" autocomplete="off"></div>
       <div id="cloudSaveStatus" style="font-size:12px;color:var(--text2);margin-bottom:12px;min-height:16px"></div>
     </div>
     <div class="modal-actions">
@@ -363,36 +359,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFo
     </div>
     <div class="modal-actions" id="cloudLoadActions">
       <button class="btn-secondary" onclick="closeModal('cloudLoadModal')">Отмена</button>
-      <button class="btn-cloud" onclick="doCloudLoad()" id="cloudLoadBtn" style="display:none;background:linear-gradient(135deg,#06b6d4,#3b82f6)">🔓 Расшифровать и загрузить</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="cartSettingsModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-header">
-      <div class="modal-title">Продуктовая корзина</div>
-      <button class="modal-close" onclick="closeModal('cartSettingsModal')">✕</button>
-    </div>
-    <div class="modal-body" id="cartSettingsContent"></div>
-  </div>
-</div>
-
-<div class="modal" id="tagManagerModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-header">
-      <div class="modal-title">Метки</div>
-      <button class="modal-close" onclick="closeModal('tagManagerModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div id="tagManagerList"></div>
-      <div class="add-tag-row">
-        <input type="text" placeholder="Название метки..." id="newTagName">
-        <div class="color-picker-row" id="tagColorPicker"></div>
-        <button onclick="addTag()">+</button>
-      </div>
+      <button class="btn-cloud" onclick="doCloudLoad()" id="cloudLoadBtn" style="display:none;background:linear-gradient(135deg,#06b6d4,#3b82f6)">🔓 Расшифровать</button>
     </div>
   </div>
 </div>
@@ -406,10 +373,10 @@ var SUPABASE_KEY = 'sb_publishable_nhRKABbKVDgiMHFyz2eG4g_bKi5Lu_7';
 
 // ===== STATE =====
 var STORAGE_KEY = 'taskflow_final';
-var CART_USER_KEY = 'cart_username';
+var NOTE_USER_KEY = 'note_username';
 var state;
 var userId = null;
-var cartUsername = 'Гость';
+var noteUsername = 'Гость';
 var currentFilter = 'all';
 var currentCategoryId = null;
 var editingTaskId = null;
@@ -421,10 +388,10 @@ var currentPanel = 1;
 var swipeStartX = 0, swipeStartY = 0, swipeCurrentX = 0, swiping = false;
 var notifTimers = [];
 var NativeNotifications = null;
-var currentCartList = null;
-var cartItems = [];
-var cartRefreshTimer = null;
-var lastCartSnapshot = null;
+var currentNoteList = null;
+var noteItems = [];
+var noteRefreshTimer = null;
+var lastNoteSnapshot = null;
 var deletedItemIds = new Set();
 var selectedCloudBackupId = null;
 
@@ -437,65 +404,40 @@ var DEFAULT_TAGS = [
   { id: 'bug', name: 'Bug', color: '#ff7b72' }
 ];
 var COLORS = ['#58a6ff','#3fb950','#f85149','#d29922','#bc8cff','#ff7b72','#f778ba','#79c0ff','#56d364','#e3b341'];
-var UNITS = ['шт','кг','л','уп','бут','пач','короб'];
 
-// ===== КРИПТОГРАФИЯ (Web Crypto API) =====
+// ===== КРИПТОГРАФИЯ =====
 function arrayBufferToBase64(buffer) {
   var bytes = new Uint8Array(buffer);
   var binary = '';
   for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
 }
-
 function base64ToArrayBuffer(base64) {
   var binary = atob(base64);
   var bytes = new Uint8Array(binary.length);
   for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes.buffer;
 }
-
 async function deriveKey(password, salt) {
   var enc = new TextEncoder();
-  var keyMaterial = await crypto.subtle.importKey(
-    'raw', enc.encode(password), 'PBKDF2', false, ['deriveBits', 'deriveKey']
-  );
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' },
-    keyMaterial,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
+  var keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 100000, hash: 'SHA-256' }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-
 async function encryptData(data, password) {
   var enc = new TextEncoder();
   var salt = crypto.getRandomValues(new Uint8Array(16));
   var iv = crypto.getRandomValues(new Uint8Array(12));
   var key = await deriveKey(password, salt);
-  var encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: iv },
-    key,
-    enc.encode(JSON.stringify(data))
-  );
-  return {
-    encrypted: arrayBufferToBase64(encrypted),
-    salt: arrayBufferToBase64(salt),
-    iv: arrayBufferToBase64(iv)
-  };
+  var encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(data)));
+  return { encrypted: arrayBufferToBase64(encrypted), salt: arrayBufferToBase64(salt), iv: arrayBufferToBase64(iv) };
 }
-
 async function decryptData(payload, password) {
   var dec = new TextDecoder();
   var salt = base64ToArrayBuffer(payload.salt);
   var iv = base64ToArrayBuffer(payload.iv);
   var encrypted = base64ToArrayBuffer(payload.encrypted);
   var key = await deriveKey(password, salt);
-  var decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: iv },
-    key,
-    encrypted
-  );
+  var decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, encrypted);
   return JSON.parse(dec.decode(decrypted));
 }
 
@@ -507,84 +449,36 @@ function openCloudSaveModal() {
   document.getElementById('cloudSaveBtn').disabled = false;
   openModal('cloudSaveModal');
 }
-
 async function doCloudSave() {
   var pwd = document.getElementById('cloudSavePassword').value;
   var pwd2 = document.getElementById('cloudSavePasswordConfirm').value;
   var status = document.getElementById('cloudSaveStatus');
   var btn = document.getElementById('cloudSaveBtn');
-  
-  if (pwd.length < 4) {
-    status.textContent = '❌ Пароль минимум 4 символа';
-    status.style.color = 'var(--danger)';
-    return;
-  }
-  if (pwd !== pwd2) {
-    status.textContent = '❌ Пароли не совпадают';
-    status.style.color = 'var(--danger)';
-    return;
-  }
-  
+  if (pwd.length < 4) { status.textContent = '❌ Минимум 4 символа'; status.style.color = 'var(--danger)'; return; }
+  if (pwd !== pwd2) { status.textContent = '❌ Пароли не совпадают'; status.style.color = 'var(--danger)'; return; }
   btn.disabled = true;
   status.textContent = '🔐 Шифрование...';
   status.style.color = 'var(--accent)';
-  
   try {
-    // Собираем данные для бэкапа
-    var backupData = {
-      version: 1,
-      savedAt: new Date().toISOString(),
-      tasks: state.tasks,
-      categories: state.categories,
-      tags: state.tags,
-      settings: state.settings
-    };
-    
-    // Шифруем
+    var backupData = { version: 1, savedAt: new Date().toISOString(), tasks: state.tasks, categories: state.categories, tags: state.tags, settings: state.settings };
     var encrypted = await encryptData(backupData, pwd);
-    
-    status.textContent = '☁️ Отправка в облако...';
-    
-    // Удаляем старые бэкапы этого пользователя
-    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?user_id=eq.' + userId, {
-      method: 'DELETE',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    });
-    
-    // Сохраняем новый
+    status.textContent = '☁️ Отправка...';
+    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?user_id=eq.' + userId, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
     var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups', {
       method: 'POST',
-      headers: { 
-        'apikey': SUPABASE_KEY, 
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation'
-      },
-      body: JSON.stringify({
-        user_id: userId,
-        encrypted_data: encrypted.encrypted,
-        salt: encrypted.salt,
-        iv: encrypted.iv
-      })
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: JSON.stringify({ user_id: userId, encrypted_data: encrypted.encrypted, salt: encrypted.salt, iv: encrypted.iv })
     });
-    
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    
     status.textContent = '✅ Сохранено!';
     status.style.color = 'var(--accent2)';
     toast('☁️ Бэкап сохранён (3 дня)', true);
-    
     setTimeout(function() { closeModal('cloudSaveModal'); }, 800);
-  } catch(e) {
-    status.textContent = '❌ Ошибка: ' + e.message;
-    status.style.color = 'var(--danger)';
-    btn.disabled = false;
-  }
+  } catch(e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--danger)'; btn.disabled = false; }
 }
-
 function openCloudLoadModal() {
   document.getElementById('cloudLoadPassword').value = '';
-  document.getElementById('cloudLoadStatus').textContent = '🔍 Поиск бэкапов...';
+  document.getElementById('cloudLoadStatus').textContent = '🔍 Поиск...';
   document.getElementById('cloudLoadStatus').style.color = 'var(--accent)';
   document.getElementById('cloudBackupList').innerHTML = '';
   document.getElementById('cloudPasswordGroup').style.display = 'none';
@@ -593,153 +487,76 @@ function openCloudLoadModal() {
   openModal('cloudLoadModal');
   loadCloudBackups();
 }
-
 async function loadCloudBackups() {
   var status = document.getElementById('cloudLoadStatus');
   var list = document.getElementById('cloudBackupList');
-  
   try {
-    // Очистка старых + получение актуальных
-    await fetch(SUPABASE_URL + '/rest/v1/rpc/cleanup_expired_backups', {
-      method: 'POST',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: '{}'
-    }).catch(function() {}); // Игнорируем если функция не создана
-    
-    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=id,created_at,expires_at&user_id=eq.' + userId + '&order=created_at.desc', {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    });
-    
+    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=id,created_at,expires_at&user_id=eq.' + userId + '&order=created_at.desc', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    
     var data = await res.json();
-    
-    if (!data || data.length === 0) {
-      status.textContent = '📭 У вас нет сохранённых бэкапов';
-      status.style.color = 'var(--text2)';
-      list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2)">Сохраните данные впервые через кнопку "Сохранить"</div>';
-      return;
-    }
-    
-    status.textContent = '📋 Найдено бэкапов: ' + data.length;
+    if (!data || data.length === 0) { status.textContent = '📭 Нет бэкапов'; status.style.color = 'var(--text2)'; list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2)">Сохраните данные впервые</div>'; return; }
+    status.textContent = '📋 Найдено: ' + data.length;
     status.style.color = 'var(--accent2)';
-    
     var html = '';
     for (var i = 0; i < data.length; i++) {
       var b = data[i];
       var created = new Date(b.created_at).toLocaleString('ru-RU');
       var expires = new Date(b.expires_at).toLocaleDateString('ru-RU');
-      html += '<div class="backup-item">' +
-        '<div class="backup-item-info">' +
-        '<div class="backup-item-date">📅 ' + created + '</div>' +
-        '<div class="backup-item-size">⏳ Действует до: ' + expires + '</div>' +
-        '</div>' +
-        '<button class="restore-btn" onclick="selectCloudBackup(\'' + b.id + '\', this)">Выбрать</button>' +
-        '<button class="delete-btn" onclick="deleteCloudBackup(\'' + b.id + '\')">✕</button>' +
-        '</div>';
+      html += '<div class="backup-item"><div class="backup-item-info"><div class="backup-item-date">📅 ' + created + '</div><div class="backup-item-size">⏳ До: ' + expires + '</div></div><button class="restore-btn" onclick="selectCloudBackup(\'' + b.id + '\', this)">Выбрать</button><button class="delete-btn" onclick="deleteCloudBackup(\'' + b.id + '\')">✕</button></div>';
     }
     list.innerHTML = html;
-  } catch(e) {
-    status.textContent = '❌ Ошибка: ' + e.message;
-    status.style.color = 'var(--danger)';
-  }
+  } catch(e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--danger)'; }
 }
-
 function selectCloudBackup(id, btn) {
   selectedCloudBackupId = id;
-  // Снимаем выделение со всех кнопок
   var btns = document.querySelectorAll('.backup-item .restore-btn');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].textContent = 'Выбрать';
-    btns[i].style.background = 'var(--accent)';
-  }
-  // Выделяем выбранную
+  for (var i = 0; i < btns.length; i++) { btns[i].textContent = 'Выбрать'; btns[i].style.background = 'var(--accent)'; }
   btn.textContent = '✓ Выбран';
   btn.style.background = 'var(--accent2)';
-  // Показываем поле пароля
   document.getElementById('cloudPasswordGroup').style.display = 'block';
   document.getElementById('cloudLoadBtn').style.display = 'block';
   document.getElementById('cloudLoadPassword').focus();
 }
-
 async function deleteCloudBackup(id) {
-  if (!confirm('Удалить этот бэкап из облака?')) return;
+  if (!confirm('Удалить бэкап?')) return;
   try {
-    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?id=eq.' + id, {
-      method: 'DELETE',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    });
-    toast('🗑 Бэкап удалён');
+    await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?id=eq.' + id, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    toast('🗑 Удалён');
     loadCloudBackups();
-  } catch(e) {
-    toast('❌ Ошибка: ' + e.message);
-  }
+  } catch(e) { toast('❌ ' + e.message); }
 }
-
 async function doCloudLoad() {
-  if (!selectedCloudBackupId) {
-    toast('❌ Выберите бэкап');
-    return;
-  }
+  if (!selectedCloudBackupId) { toast('❌ Выберите бэкап'); return; }
   var pwd = document.getElementById('cloudLoadPassword').value;
-  if (pwd.length < 4) {
-    toast('❌ Пароль минимум 4 символа');
-    return;
-  }
-  
+  if (pwd.length < 4) { toast('❌ Минимум 4 символа'); return; }
   var status = document.getElementById('cloudLoadStatus');
   var btn = document.getElementById('cloudLoadBtn');
   btn.disabled = true;
   status.textContent = '🔐 Расшифровка...';
   status.style.color = 'var(--accent)';
-  
   try {
-    // Получаем зашифрованные данные
-    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=encrypted_data,salt,iv&id=eq.' + selectedCloudBackupId, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-    });
-    
+    var res = await fetch(SUPABASE_URL + '/rest/v1/cloud_backups?select=encrypted_data,salt,iv&id=eq.' + selectedCloudBackupId, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    
     var data = await res.json();
-    if (!data || data.length === 0) throw new Error('Бэкап не найден');
-    
+    if (!data || data.length === 0) throw new Error('Не найден');
     var backup = data[0];
-    var payload = {
-      encrypted: backup.encrypted_data,
-      salt: backup.salt,
-      iv: backup.iv
-    };
-    
-    // Расшифровываем
-    var decrypted = await decryptData(payload, pwd);
-    
-    // Проверяем структуру
-    if (!decrypted.tasks || !decrypted.categories) {
-      throw new Error('Неверная структура данных');
-    }
-    
-    // Применяем
+    var decrypted = await decryptData({ encrypted: backup.encrypted_data, salt: backup.salt, iv: backup.iv }, pwd);
+    if (!decrypted.tasks || !decrypted.categories) throw new Error('Неверная структура');
     state.tasks = decrypted.tasks;
     state.categories = decrypted.categories;
     state.tags = decrypted.tags || JSON.parse(JSON.stringify(DEFAULT_TAGS));
     state.settings = decrypted.settings || { theme: 'dark', sound: true, notif: false };
-    
     saveLocalState();
     render();
     scheduleNotif();
-    
-    status.textContent = '✅ Данные загружены!';
+    status.textContent = '✅ Загружено!';
     status.style.color = 'var(--accent2)';
-    toast('☁️ Данные восстановлены из облака', true);
-    
+    toast('☁️ Данные восстановлены', true);
     setTimeout(function() { closeModal('cloudLoadModal'); }, 800);
   } catch(e) {
-    if (e.message && e.message.indexOf('decrypt') !== -1) {
+    if (e.message && (e.message.indexOf('decrypt') !== -1 || e.message.indexOf('Operation') !== -1)) {
       status.textContent = '❌ Неверный пароль!';
-    } else {
-      status.textContent = '❌ Ошибка: ' + e.message;
-    }
+    } else { status.textContent = '❌ ' + e.message; }
     status.style.color = 'var(--danger)';
     btn.disabled = false;
   }
@@ -753,31 +570,21 @@ function initNativeNotifications() {
     }
   } catch(e) {}
 }
-
 function getNotifId(task) {
   var s = String(task.id);
   var n = parseInt(s.slice(-6), 10);
   return isNaN(n) || n <= 0 ? 1 : n;
 }
-
 function getUserId() {
   var id = localStorage.getItem('taskflow_user_id');
-  if (!id) {
-    id = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-    localStorage.setItem('taskflow_user_id', id);
-  }
+  if (!id) { id = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); localStorage.setItem('taskflow_user_id', id); }
   return id;
 }
-
-function getCartUsername() {
-  var name = localStorage.getItem(CART_USER_KEY);
-  if (!name) {
-    name = 'Гость';
-    localStorage.setItem(CART_USER_KEY, name);
-  }
+function getNoteUsername() {
+  var name = localStorage.getItem(NOTE_USER_KEY);
+  if (!name) { name = 'Гость'; localStorage.setItem(NOTE_USER_KEY, name); }
   return name;
 }
-
 function loadLocalState() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
@@ -792,119 +599,87 @@ function loadLocalState() {
   } catch(e) { localStorage.removeItem(STORAGE_KEY); }
   return { tasks: [], categories: [], tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)), settings: { theme: 'dark', sound: true, notif: false } };
 }
+function saveLocalState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {} }
 
-function saveLocalState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
-}
-
-// ===== КОРЗИНА =====
-function generateCartCode() {
+// ===== ОБЩИЕ ЗАМЕТКИ =====
+function generateNoteCode() {
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var code = '';
   for (var i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
   return code;
 }
+function getNoteCode(list) { return (list && list.invite_code) || ''; }
 
-function getCartCode(list) { return (list && list.invite_code) || ''; }
-
-async function loadCartList() {
+async function loadNoteList() {
   try {
-    var savedCartId = localStorage.getItem('taskflow_cart_list_id');
-    if (!savedCartId) { renderCartJoin(); return; }
-    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&id=eq.' + savedCartId, { 
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
-    });
-    if (!res.ok) { renderCartJoin(); return; }
+    var savedId = localStorage.getItem('taskflow_note_list_id');
+    if (!savedId) { renderNoteJoin(); return; }
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&id=eq.' + savedId, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (!res.ok) { renderNoteJoin(); return; }
     var data = await res.json();
-    if (!data || data.length === 0) { localStorage.removeItem('taskflow_cart_list_id'); renderCartJoin(); return; }
-    currentCartList = data[0];
-    renderCartActive();
-    await loadCartItems();
-  } catch(e) { renderCartJoin(); }
+    if (!data || data.length === 0) { localStorage.removeItem('taskflow_note_list_id'); renderNoteJoin(); return; }
+    currentNoteList = data[0];
+    renderNoteActive();
+    await loadNoteItems();
+  } catch(e) { renderNoteJoin(); }
 }
 
-async function loadCartItems() {
+async function loadNoteItems() {
   try {
-    if (!currentCartList) return;
-    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentCartList.id + '&order=created_at.asc', { 
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Cache-Control': 'no-cache' } 
-    });
+    if (!currentNoteList) return;
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*&list_id=eq.' + currentNoteList.id + '&order=created_at.desc', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Cache-Control': 'no-cache' } });
     if (!res.ok) return;
     var newData = await res.json();
     newData = newData.filter(function(item) { return !deletedItemIds.has(item.id); });
-    
-    if (lastCartSnapshot !== null) {
-      var changes = compareCartStates(lastCartSnapshot, newData);
-      if (changes.length > 0) notifyCartChanges(changes);
+    if (lastNoteSnapshot !== null) {
+      var changes = compareNoteStates(lastNoteSnapshot, newData);
+      if (changes.length > 0) notifyNoteChanges(changes);
     }
-    
-    cartItems = newData;
-    lastCartSnapshot = JSON.parse(JSON.stringify(newData));
-    renderCartItems();
+    noteItems = newData;
+    lastNoteSnapshot = JSON.parse(JSON.stringify(newData));
+    renderNoteItems();
   } catch(e) {}
 }
 
-function compareCartStates(oldItems, newItems) {
+function compareNoteStates(oldItems, newItems) {
   var changes = [];
   var oldMap = {}, newMap = {};
   for (var i = 0; i < oldItems.length; i++) oldMap[oldItems[i].id] = oldItems[i];
   for (var i = 0; i < newItems.length; i++) newMap[newItems[i].id] = newItems[i];
   for (var id in oldMap) { if (!newMap[id]) changes.push({ type: 'delete', item: oldMap[id] }); }
-  for (var id in newMap) {
-    if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] });
-    else if (oldMap[id].checked !== newMap[id].checked) {
-      changes.push({ type: newMap[id].checked ? 'checked' : 'unchecked', item: newMap[id] });
-    }
-  }
+  for (var id in newMap) { if (!oldMap[id]) changes.push({ type: 'add', item: newMap[id] }); }
   return changes;
 }
 
-function notifyCartChanges(changes) {
-  var hasNewItems = false;
+function notifyNoteChanges(changes) {
+  var hasNew = false;
   var messages = [];
-  
   for (var i = 0; i < changes.length; i++) {
     var c = changes[i];
     var author = c.item.author || 'Неизвестно';
-    
-    if (c.type === 'add') {
-      hasNewItems = true;
-      messages.push('➕ ' + c.item.name + ' (' + author + ')');
-    } else if (c.type === 'delete') {
-      messages.push('🗑 ' + c.item.name);
-    } else if (c.type === 'checked') {
-      messages.push('✅ Куплено: ' + c.item.name + ' (' + author + ')');
-    } else if (c.type === 'unchecked') {
-      messages.push('↩️ ' + c.item.name + ' (' + author + ')');
-    }
+    if (c.type === 'add') { hasNew = true; messages.push('📝 ' + c.item.name + ' (' + author + ')'); }
+    else if (c.type === 'delete') { messages.push('🗑 ' + c.item.name); }
   }
-  
   for (var i = 0; i < messages.length; i++) toast(messages[i], true);
-  
-  // Звук и push ТОЛЬКО при добавлении нового товара
-  if (hasNewItems) {
+  if (hasNew) {
     playSound();
-    var addMessages = messages.filter(function(m) { return m.indexOf('➕') !== -1; });
-    sendCartPushNotification(addMessages.join('\n'));
+    var addMsgs = messages.filter(function(m) { return m.indexOf('📝') !== -1; });
+    sendNotePushNotification(addMsgs.join('\n'));
   }
 }
 
-function sendCartPushNotification(text) {
+function sendNotePushNotification(text) {
   if (NativeNotifications) {
-    try {
-      NativeNotifications.schedule({
-        notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '🛒 Новый товар!', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }]
-      }).catch(function() {});
-    } catch(e) {}
+    try { NativeNotifications.schedule({ notifications: [{ id: Math.floor(Math.random() * 900000) + 100000, title: '📝 Новая заметка', body: text, schedule: { at: new Date(Date.now() + 100) }, autoCancel: true }] }).catch(function() {}); } catch(e) {}
   } else if ('Notification' in window && Notification.permission === 'granted') {
-    try { new Notification('🛒 Новый товар!', { body: text }); } catch(e) {}
+    try { new Notification('📝 Новая заметка', { body: text }); } catch(e) {}
   }
 }
 
-async function createCartList(name) {
+async function createNoteList(name) {
   try {
     if (!name) { toast('Введите название'); return; }
-    var code = generateCartCode();
+    var code = generateNoteCode();
     var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
@@ -918,70 +693,56 @@ async function createCartList(name) {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'owner' })
     });
-    currentCartList = list;
-    localStorage.setItem('taskflow_cart_list_id', list.id);
-    cartItems = []; lastCartSnapshot = []; deletedItemIds.clear();
-    renderCartActive();
-    await loadCartItems();
-    toast('✅ Корзина! Код: ' + code);
+    currentNoteList = list;
+    localStorage.setItem('taskflow_note_list_id', list.id);
+    noteItems = []; lastNoteSnapshot = []; deletedItemIds.clear();
+    renderNoteActive();
+    await loadNoteItems();
+    toast('✅ Создано! Код: ' + code);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-async function joinCartList(code) {
+async function joinNoteList(code) {
   try {
     if (!code) { toast('Введите код'); return; }
-    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&invite_code=eq.' + code.toUpperCase().trim(), { 
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
-    });
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_lists?select=*&invite_code=eq.' + code.toUpperCase().trim(), { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
     if (!res.ok) { toast('❌ Ошибка'); return; }
     var data = await res.json();
-    if (!data || data.length === 0) { toast('❌ Корзина не найдена'); return; }
+    if (!data || data.length === 0) { toast('❌ Не найдено'); return; }
     var list = data[0];
     await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
       body: JSON.stringify({ list_id: list.id, user_id: userId, role: 'member' })
     });
-    currentCartList = list;
-    localStorage.setItem('taskflow_cart_list_id', list.id);
-    lastCartSnapshot = null; deletedItemIds.clear();
-    renderCartActive();
-    await loadCartItems();
+    currentNoteList = list;
+    localStorage.setItem('taskflow_note_list_id', list.id);
+    lastNoteSnapshot = null; deletedItemIds.clear();
+    renderNoteActive();
+    await loadNoteItems();
     toast('✅ Подключились к ' + list.name);
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-async function leaveCartList() {
+async function leaveNoteList() {
   try {
-    if (!currentCartList) return;
-    if (!confirm('Выйти из "' + currentCartList.name + '"?')) return;
-    await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members?list_id=eq.' + currentCartList.id + '&user_id=eq.' + userId, { 
-      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } 
-    });
-    currentCartList = null; cartItems = []; lastCartSnapshot = null; deletedItemIds.clear();
-    localStorage.removeItem('taskflow_cart_list_id');
-    renderCartJoin();
-    toast('Вы вышли из корзины');
+    if (!currentNoteList) return;
+    if (!confirm('Выйти из "' + currentNoteList.name + '"?')) return;
+    await fetch(SUPABASE_URL + '/rest/v1/shopping_list_members?list_id=eq.' + currentNoteList.id + '&user_id=eq.' + userId, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    currentNoteList = null; noteItems = []; lastNoteSnapshot = null; deletedItemIds.clear();
+    localStorage.removeItem('taskflow_note_list_id');
+    renderNoteJoin();
+    toast('Вы вышли');
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-async function addCartItem() {
+async function addNoteItem() {
   try {
-    var nameInput = document.getElementById('cartItemName');
-    var qtyInput = document.getElementById('cartItemQty');
-    var unitInput = document.getElementById('cartItemUnit');
-    if (!currentCartList) { toast('❌ Нет корзины'); return; }
-    var name = nameInput.value.trim();
-    if (!name) { toast('Введите название'); return; }
-    var item = { 
-      list_id: currentCartList.id, 
-      name: name, 
-      quantity: qtyInput.value || '1', 
-      unit: unitInput.value || 'шт', 
-      checked: false, 
-      added_by: userId,
-      author: cartUsername
-    };
+    var textInput = document.getElementById('noteTextInput');
+    if (!currentNoteList) { toast('❌ Нет заметок'); return; }
+    var text = textInput.value.trim();
+    if (!text) { toast('Введите текст'); return; }
+    var item = { list_id: currentNoteList.id, name: text, checked: false, added_by: userId, author: noteUsername };
     var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?select=*', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
@@ -990,168 +751,125 @@ async function addCartItem() {
     if (!res.ok) { toast('❌ Ошибка: ' + res.status); return; }
     var data = await res.json();
     if (data && data[0]) {
-      cartItems.push(data[0]);
-      lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-      renderCartItems();
-      toast('✅ ' + name + ' (' + cartUsername + ')');
+      noteItems.unshift(data[0]);
+      lastNoteSnapshot = JSON.parse(JSON.stringify(noteItems));
+      renderNoteItems();
+      toast('📝 Добавлено (' + noteUsername + ')');
     }
-    nameInput.value = ''; qtyInput.value = '1';
+    textInput.value = '';
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-async function toggleCartItem(id) {
-  try {
-    var item = null;
-    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { item = cartItems[i]; break; } }
-    if (!item) return;
-    
-    item.checked = !item.checked;
-    item.author = cartUsername;
-    renderCartItems();
-    
-    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, {
-      method: 'PATCH',
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-      body: JSON.stringify({ checked: item.checked, author: cartUsername })
-    });
-    
-    if (!res.ok) {
-      item.checked = !item.checked;
-      renderCartItems();
-      toast('❌ Ошибка');
-      return;
-    }
-    
-    var responseData = await res.json();
-    if (responseData && responseData[0]) {
-      item.author = responseData[0].author || cartUsername;
-    }
-    
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    renderCartItems();
-  } catch(e) { toast('❌ ' + e.message); }
-}
-
-async function deleteCartItem(id) {
+async function deleteNoteItem(id) {
   try {
     var deletedItem = null, deletedIndex = -1;
-    for (var i = 0; i < cartItems.length; i++) { if (cartItems[i].id === id) { deletedItem = cartItems[i]; deletedIndex = i; break; } }
+    for (var i = 0; i < noteItems.length; i++) { if (noteItems[i].id === id) { deletedItem = noteItems[i]; deletedIndex = i; break; } }
     if (!deletedItem) return;
-    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, { 
-      method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=representation' } 
-    });
-    if (!res.ok) { toast('❌ Ошибка удаления'); return; }
+    var res = await fetch(SUPABASE_URL + '/rest/v1/shopping_items?id=eq.' + id, { method: 'DELETE', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (!res.ok) { toast('❌ Ошибка'); return; }
     deletedItemIds.add(id);
-    cartItems.splice(deletedIndex, 1);
-    lastCartSnapshot = JSON.parse(JSON.stringify(cartItems));
-    renderCartItems();
-    toast('🗑 ' + deletedItem.name);
+    noteItems.splice(deletedIndex, 1);
+    lastNoteSnapshot = JSON.parse(JSON.stringify(noteItems));
+    renderNoteItems();
+    toast('🗑 Удалено');
   } catch(e) { toast('❌ ' + e.message); }
 }
 
-function renderCartJoin() {
-  document.getElementById('cartContent').innerHTML =
+function renderNoteJoin() {
+  document.getElementById('noteContent').innerHTML =
     '<div style="text-align:center;padding:40px 20px">' +
-    '<div style="font-size:64px;margin-bottom:16px">🛒</div>' +
-    '<div style="font-size:18px;font-weight:700;margin-bottom:8px">Продуктовая корзина</div>' +
-    '<div style="color:var(--text2);margin-bottom:24px;font-size:14px">Общий список покупок для семьи</div>' +
-    '<input type="text" id="newCartName" placeholder="Название (например: Семья)" class="cart-input">' +
-    '<button class="cart-btn cart-btn-primary" onclick="createCartList(document.getElementById(\'newCartName\').value)">Создать корзину</button>' +
+    '<div style="font-size:64px;margin-bottom:16px">📝</div>' +
+    '<div style="font-size:18px;font-weight:700;margin-bottom:8px">Общие заметки</div>' +
+    '<div style="color:var(--text2);margin-bottom:24px;font-size:14px">Делитесь заметками с семьёй и друзьями</div>' +
+    '<input type="text" id="newNoteName" placeholder="Название (например: Семья)" class="note-input">' +
+    '<button class="note-btn note-btn-primary" onclick="createNoteList(document.getElementById(\'newNoteName\').value)">Создать заметки</button>' +
     '<div style="color:var(--text2);margin:16px 0">— или —</div>' +
-    '<input type="text" id="joinCartCode" placeholder="Код подключения" class="cart-input" style="text-transform:uppercase;letter-spacing:3px;text-align:center">' +
-    '<button class="cart-btn cart-btn-secondary" onclick="joinCartList(document.getElementById(\'joinCartCode\').value)">Подключиться по коду</button>' +
+    '<input type="text" id="joinNoteCode" placeholder="Код доступа" class="note-input" style="text-transform:uppercase;letter-spacing:3px;text-align:center">' +
+    '<button class="note-btn note-btn-secondary" onclick="joinNoteList(document.getElementById(\'joinNoteCode\').value)">Подключиться по коду</button>' +
     '</div>';
 }
 
-function renderCartActive() {
-  if (!currentCartList) { renderCartJoin(); return; }
-  var cartCode = getCartCode(currentCartList);
-  var html = '<div class="cart-header-info">' +
-    '<div class="cart-icon">🏠</div>' +
-    '<div class="cart-info-block">' +
-    '<div class="cart-list-name">' + esc(currentCartList.name) + '</div>' +
-    '<div class="cart-code">Код: ' + cartCode + '</div>' +
-    '<div class="cart-code" style="cursor:pointer" onclick="openCartSettings()">👤 ' + esc(cartUsername) + ' (нажми чтобы изменить)</div>' +
+function renderNoteActive() {
+  if (!currentNoteList) { renderNoteJoin(); return; }
+  var noteCode = getNoteCode(currentNoteList);
+  var html = '<div class="note-header-info">' +
+    '<div class="note-icon">📝</div>' +
+    '<div class="note-info-block">' +
+    '<div class="note-list-name">' + esc(currentNoteList.name) + '</div>' +
+    '<div class="note-code">Код: ' + noteCode + '</div>' +
+    '<div class="note-code" style="cursor:pointer" onclick="openNoteSettings()">👤 ' + esc(noteUsername) + ' (нажми чтобы изменить)</div>' +
     '</div>' +
-    '<button onclick="copyCartCode()">📋</button>' +
+    '<button onclick="copyNoteCode()">📋</button>' +
     '</div>';
-  html += '<div class="cart-add">' +
-    '<input type="text" id="cartItemName" placeholder="Продукт...">' +
-    '<input type="text" id="cartItemQty" placeholder="Кол-во" style="width:60px;flex:none" value="1">' +
-    '<select id="cartItemUnit">';
-  for (var i = 0; i < UNITS.length; i++) html += '<option value="' + UNITS[i] + '">' + UNITS[i] + '</option>';
-  html += '</select><button onclick="addCartItem()">+</button></div>';
-  html += '<div id="cartItemsList"></div>';
-  document.getElementById('cartContent').innerHTML = html;
-  renderCartItems();
+  html += '<div class="note-add">' +
+    '<textarea id="noteTextInput" placeholder="Напишите заметку..." rows="2"></textarea>' +
+    '<button onclick="addNoteItem()">+</button>' +
+    '</div>';
+  html += '<div id="noteItemsList"></div>';
+  document.getElementById('noteContent').innerHTML = html;
+  renderNoteItems();
 }
 
-function renderCartItems() {
-  var container = document.getElementById('cartItemsList');
+function renderNoteItems() {
+  var container = document.getElementById('noteItemsList');
   if (!container) return;
-  if (!Array.isArray(cartItems) || cartItems.length === 0) {
-    container.innerHTML = '<div class="empty-state"><div class="empty-icon">🛒</div><div>Корзина пуста</div></div>';
+  if (!Array.isArray(noteItems) || noteItems.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📝</div><div>Пока нет заметок</div><div style="font-size:12px;margin-top:8px">Напишите первую выше ↑</div></div>';
     return;
   }
-  var sorted = cartItems.slice().sort(function(a, b) { 
-    if (a.checked !== b.checked) return a.checked ? 1 : -1; 
-    return 0; 
-  });
   var html = '';
-  for (var i = 0; i < sorted.length; i++) {
-    var item = sorted[i];
+  for (var i = 0; i < noteItems.length; i++) {
+    var item = noteItems[i];
     var author = item.author || 'Неизвестно';
-    html += '<div class="cart-item' + (item.checked ? ' checked' : '') + '">' +
-      '<div class="cart-check' + (item.checked ? ' checked' : '') + '" onclick="toggleCartItem(\'' + item.id + '\')"></div>' +
-      '<div class="cart-info">' +
-      '<div class="cart-name">' + esc(item.name) + '<span class="user-badge">' + esc(author) + '</span></div>' +
-      '<div class="cart-qty">' + esc(item.quantity) + ' ' + esc(item.unit) + '</div>' +
+    html += '<div class="note-item">' +
+      '<div class="note-text">' + esc(item.name) + '</div>' +
+      '<button class="note-delete" onclick="deleteNoteItem(\'' + item.id + '\')">✕</button>' +
       '</div>' +
-      '<button class="cart-delete" onclick="deleteCartItem(\'' + item.id + '\')">✕</button></div>';
+      '<div class="note-author" style="margin-top:-6px;margin-bottom:10px;padding-left:14px">👤 ' + esc(author) + '</div>';
   }
   container.innerHTML = html;
 }
 
-function copyCartCode() {
-  if (currentCartList) {
-    var code = getCartCode(currentCartList);
+function copyNoteCode() {
+  if (currentNoteList) {
+    var code = getNoteCode(currentNoteList);
     navigator.clipboard.writeText(code).then(function() { toast('Код: ' + code); }).catch(function() { toast('Код: ' + code); });
   }
 }
 
-function openCartSettings() {
-  var content = document.getElementById('cartSettingsContent');
-  if (currentCartList) {
-    var cartCode = getCartCode(currentCartList);
+function openNoteSettings() {
+  var content = document.getElementById('noteSettingsContent');
+  if (currentNoteList) {
+    var noteCode = getNoteCode(currentNoteList);
     content.innerHTML = '<div style="text-align:center;padding:20px 0">' +
-      '<div style="font-size:48px;margin-bottom:12px">🛒</div>' +
-      '<div style="font-size:18px;font-weight:700;margin-bottom:8px">' + esc(currentCartList.name) + '</div>' +
-      '<div style="color:var(--text2);margin-bottom:20px">Код подключения</div>' +
-      '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + cartCode + '</div>' +
+      '<div style="font-size:48px;margin-bottom:12px">📝</div>' +
+      '<div style="font-size:18px;font-weight:700;margin-bottom:8px">' + esc(currentNoteList.name) + '</div>' +
+      '<div style="color:var(--text2);margin-bottom:20px">Код доступа</div>' +
+      '<div style="background:var(--bg);padding:16px;border-radius:12px;font-size:24px;font-weight:700;letter-spacing:4px;margin-bottom:20px;font-family:monospace">' + noteCode + '</div>' +
       '<div style="margin-bottom:20px;text-align:left">' +
       '<label style="font-size:13px;color:var(--text2);display:block;margin-bottom:8px">👤 Ваше имя:</label>' +
-      '<input type="text" id="settingsUserName" value="' + esc(cartUsername) + '" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-size:14px">' +
-      '<button class="btn-primary" onclick="updateCartUsername()" style="width:100%;margin-top:10px">💾 Сохранить имя</button>' +
+      '<input type="text" id="settingsUserName" value="' + esc(noteUsername) + '" style="width:100%;background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font-size:14px">' +
+      '<button class="btn-primary" onclick="updateNoteUsername()" style="width:100%;margin-top:10px">💾 Сохранить имя</button>' +
       '</div>' +
-      '<button class="btn-secondary" onclick="copyCartCode();closeModal(\'cartSettingsModal\')" style="width:100%;margin-bottom:10px">📋 Скопировать код</button>' +
-      '<button class="btn-danger" onclick="leaveCartList();closeModal(\'cartSettingsModal\')" style="width:100%">Выйти из корзины</button>' +
+      '<button class="btn-secondary" onclick="copyNoteCode();closeModal(\'noteSettingsModal\')" style="width:100%;margin-bottom:10px">📋 Скопировать код</button>' +
+      '<button class="btn-danger" onclick="leaveNoteList();closeModal(\'noteSettingsModal\')" style="width:100%">Выйти</button>' +
       '</div>';
   } else {
     content.innerHTML = '<div style="text-align:center;padding:20px 0;color:var(--text2)">Не подключены</div>';
   }
-  openModal('cartSettingsModal');
+  openModal('noteSettingsModal');
 }
 
-function updateCartUsername() {
+function updateNoteUsername() {
   var input = document.getElementById('settingsUserName');
   if (input) {
     var newName = input.value.trim();
     if (!newName) { toast('❌ Имя не может быть пустым'); return; }
-    cartUsername = newName;
-    localStorage.setItem(CART_USER_KEY, cartUsername);
-    toast('✅ Имя: ' + cartUsername);
-    closeModal('cartSettingsModal');
-    if (currentCartList) renderCartActive();
+    noteUsername = newName;
+    localStorage.setItem(NOTE_USER_KEY, noteUsername);
+    toast('✅ Имя: ' + noteUsername);
+    closeModal('noteSettingsModal');
+    if (currentNoteList) renderNoteActive();
   }
 }
 
@@ -1162,10 +880,10 @@ function esc(s) { if (s === null || s === undefined) return ''; return String(s)
 function priorityLabel(p) { var map = { high: 'Высокий', medium: 'Средний', low: 'Низкий' }; return map[p] || p; }
 function formatDate(s) { if (!s) return ''; try { return new Date(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); } catch(e) { return s; } }
 function formatDateTime(s) { if (!s) return ''; try { return new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch(e) { return s; } }
-function toast(msg, isCart) { 
+function toast(msg, isNote) { 
   var t = document.getElementById('toast'); 
   t.textContent = msg; 
-  t.className = 'toast show' + (isCart ? ' cart-toast' : ''); 
+  t.className = 'toast show' + (isNote ? ' note-toast' : ''); 
   setTimeout(function() { t.className = 'toast'; }, 2500); 
 }
 function showError(msg) { var b = document.getElementById('errorBanner'); b.textContent = msg; b.classList.add('show'); setTimeout(function() { b.classList.remove('show'); }, 5000); }
@@ -1537,7 +1255,7 @@ function applySettings() {
   document.getElementById('soundToggle').classList.toggle('on', state.settings.sound);
   document.getElementById('notifToggle').classList.toggle('on', state.settings.notif);
   var notifDesc = document.getElementById('notifDesc');
-  if (NativeNotifications) notifDesc.textContent = state.settings.notif ? '✅ Нативные уведомления' : '⚠️ Нажмите для включения';
+  if (NativeNotifications) notifDesc.textContent = state.settings.notif ? '✅ Уведомления' : '⚠️ Нажмите для включения';
   else if ('Notification' in window) {
     if (Notification.permission === 'denied') notifDesc.textContent = '❌ Заблокированы';
     else if (Notification.permission === 'granted') notifDesc.textContent = '✅ Включены';
@@ -1700,13 +1418,13 @@ document.getElementById('searchInput').addEventListener('input', renderTasks);
 try {
   initNativeNotifications();
   userId = getUserId();
-  cartUsername = getCartUsername();
+  noteUsername = getNoteUsername();
   state = loadLocalState();
   render();
   scheduleNotif();
   updateFabVisibility();
-  loadCartList();
-  cartRefreshTimer = setInterval(function() { if (currentCartList) loadCartItems(); }, 3000);
+  loadNoteList();
+  noteRefreshTimer = setInterval(function() { if (currentNoteList) loadNoteItems(); }, 3000);
 } catch(e) {
   showError('Критическая ошибка: ' + e.message);
   console.error(e);
